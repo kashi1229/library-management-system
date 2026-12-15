@@ -6,7 +6,8 @@ Update this file after every meaningful implementation change.
 - **Phase 1 — Foundation, backend, auth, shell, profile, catalog management, public catalog, members/team, circulation, fines, reservations, wishlist/reviews, notifications, dashboards, reports & audit.**
   Units 01–18 complete and verified (Unit 16 committed as WIP with one known defect, see below).
   Unit 19 (settings) shipped — see the settings hotfix sections above.
-  **Unit 20 (landing rebuild + project-wide polish) complete and verified.** Unit 21 remains.
+  **Unit 20 (landing rebuild + project-wide polish) complete and verified.**
+  **Unit 23 (landing "Front Matter" redesign) complete and verified.** Unit 21 remains.
 
 ## Current Goal
 - **Unit 20 (Landing Polish & Verification) is complete.** SEO routes, skip link, page

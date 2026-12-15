@@ -79,7 +79,7 @@ Scale: Hero `clamp(2.5rem, 6vw, 4.5rem)`; H1 `2.25rem`; H2 `1.75rem`; H3 `1.25re
   `opacity: 0` is invisible in the SSR HTML and delays the LCP paint until hydration (measured ~2.9s
   throttled); a CSS animation paints at first paint. The values inside the keyframe are the
   `motionTokens` slow/smooth/md/stagger numbers spelled out — a CSS rule cannot import a token, so the
-  two files must be updated together if a token is retuned. **Lists:** stagger children 40ms. **Cards:** hover lifts 2px + shadow-lift. **Buttons:** press scales to 0.98. **Dialogs/Sheets:** scale-in 0.97→1 / slide from edge. **Counters:** KPI numbers count up once on view. **Heart (wishlist):** spring pop + fill. **Bell:** subtle shake on new notification. **Skeletons:** soft shimmer. **Hero:** book covers float with slow, offset sine drift (transform only).
+  two files must be updated together if a token is retuned. **Lists:** stagger children 40ms. **Cards:** hover lifts 2px + shadow-lift. **Buttons:** press scales to 0.98. **Dialogs/Sheets:** scale-in 0.97→1 / slide from edge. **Counters:** KPI numbers count up once on view. **Heart (wishlist):** spring pop + fill. **Bell:** subtle shake on new notification. **Skeletons:** soft shimmer. **Landing (Unit 23):** the only motion is the CSS hero entrance, the carousel's native scrolling, and two rAF-driven utilities (progress bar, back-to-top) — **no framer-motion on the landing**; the figures band and counters are static by design.
 - Animation library is **`motion`** (the current name of framer-motion, v12+); import from `motion/react`, never `framer-motion`.
 - `prefers-reduced-motion`: disable transforms/drift; keep opacity fades ≤150ms.
 - Never animate more than 2 things competing for attention at once.

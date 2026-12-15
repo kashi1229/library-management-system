@@ -1,18 +1,20 @@
-import { Activity, BookMarked, Clock, Library, Receipt } from "lucide-react";
-import { CountUp } from "@/components/common/count-up";
-import { Reveal } from "@/components/features/marketing/reveal";
+import { ChapterHead } from "@/components/features/marketing/chapter";
 
 /**
- * Industrial-grade stats milestone showcase.
+ * §01 — The collection in figures (spec 23).
  *
- * Displays live, authenticated database statistics:
- * 1. Catalogued book titles and physical shelf copies.
- * 2. Registered active student and faculty member accounts.
- * 3. 30-day circulating loan velocity.
- * 4. Automated 48-hour reservation hold window.
+ * The four live figures as a full-bleed band in the primary colour: the page's
+ * one dark spine, and the answer to the Register's floating ledger card. The
+ * numbers are the design — set at `clamp(2.5rem, 5vw, 4rem)` in the display
+ * serif, divided by hairlines, with mono-caps labels and one small note each.
  *
- * Designed with concentric radius cards, tabular numeral alignment,
- * subtle top accent glow lines, and smooth scroll reveal.
+ * In dark mode the primary token flips to light sage with dark ink on it, so
+ * the band inverts with the theme by design (contrast ≈ 7.4:1) — both themes
+ * are token-driven, not hardcoded.
+ *
+ * Every figure is read from the same `getPublicStats()` call as the hero's
+ * plate, so nothing here is invented for the layout. No count-up animation:
+ * the figures are already printed when the band scrolls into view.
  */
 export function StatsBand({
   books,
@@ -25,101 +27,65 @@ export function StatsBand({
   members: number;
   loansThisMonth: number;
 }) {
-  const figures = [
+  const rows = [
     {
-      label: "Catalog Titles",
-      value: books,
-      suffix: "",
-      detail: `${copies.toLocaleString("en-US")} total shelf copies`,
-      Icon: Library,
+      label: "Catalogued titles",
+      figure: books.toLocaleString("en-US"),
+      note: `${copies.toLocaleString("en-US")} shelf copies accessioned`,
     },
     {
-      label: "Active Members",
-      value: members,
-      suffix: "",
-      detail: "Registered student & faculty borrowers",
-      Icon: BookMarked,
+      label: "Registered members",
+      figure: members.toLocaleString("en-US"),
+      note: "registered students & faculty",
     },
     {
-      label: "Monthly Circulation",
-      value: loansThisMonth,
-      suffix: "",
-      detail: "Loans processed in the past 30 days",
-      Icon: Receipt,
+      label: "Loans this month",
+      figure: loansThisMonth.toLocaleString("en-US"),
+      note: "issued in the last 30 days",
     },
     {
-      label: "Hold Guarantee",
-      value: 48,
-      suffix: "h",
-      detail: "Copy held for pickup upon return",
-      Icon: Clock,
+      label: "Hold window",
+      figure: "48h",
+      note: "a copy is held for pickup on return",
     },
   ];
 
   return (
     <section
-      aria-labelledby="stats-heading"
-      className="relative border-b border-border bg-muted/40 py-12 md:py-16"
+      id="figures"
+      aria-labelledby="figures-heading"
+      className="scroll-mt-24 border-b border-border bg-primary text-primary-foreground"
     >
-      <div className="container-page space-y-8">
-        {/* Header Eyebrow with real-time audit note */}
-        <Reveal className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-5">
-          <div className="flex items-center gap-2 text-caption font-semibold tracking-wider text-muted-foreground uppercase">
-            <Activity className="size-4 text-success" aria-hidden="true" />
-            <span>Circulation Health & Key Metrics</span>
-          </div>
-          <span className="text-caption text-muted-foreground">
-            Directly synced with library catalog
-          </span>
-        </Reveal>
+      <div className="container-page py-14 md:py-20">
+        <ChapterHead as="h2" number="01" tone="inverse" className="border-primary-foreground/25">
+          <span id="figures-heading">The collection in figures</span>
+        </ChapterHead>
 
-        <h2 id="stats-heading" className="sr-only">
-          Library statistics and circulation velocity
-        </h2>
-
-        {/* 4-Column Metric Grid */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {figures.map(({ label, value, suffix, detail, Icon }, index) => (
-            <Reveal
-              key={label}
-              delay={index * 0.07}
-              className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-border/80 bg-surface/90 p-5 shadow-soft transition-all duration-200 hover:-translate-y-1 hover:border-accent/40 hover:shadow-lift"
+        <dl className="mt-10 grid grid-cols-2 gap-y-10 md:mt-12 md:grid-cols-4 md:gap-y-0">
+          {rows.map((row, index) => (
+            <div
+              key={row.label}
+              className={
+                index > 0
+                  ? "border-t border-primary-foreground/15 pt-8 md:border-t-0 md:border-l md:pt-0 md:pl-8"
+                  : undefined
+              }
             >
-              {/* Subtle top indicator bar */}
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-0.5 bg-accent/40 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-              />
-
-              <div className="flex items-start justify-between gap-3">
-                <span
-                  aria-hidden="true"
-                  className="grid size-11 place-items-center rounded-lg bg-accent-soft text-accent-ink transition-transform duration-200 group-hover:scale-105"
-                >
-                  <Icon strokeWidth={1.75} className="size-5" />
-                </span>
-
-                <span className="text-caption font-mono text-[11px] text-muted-foreground">
-                  0{index + 1}
-                </span>
-              </div>
-
-              <div className="mt-6">
-                <p className="font-display text-3xl font-bold tracking-tight text-foreground tabular-nums sm:text-4xl">
-                  <CountUp value={value} />
-                  {suffix ? <span className="text-accent text-2xl font-normal ml-0.5">{suffix}</span> : null}
-                </p>
-
-                <p className="mt-1.5 text-small font-semibold text-foreground">
-                  {label}
-                </p>
-                <p className="mt-0.5 text-caption text-muted-foreground leading-relaxed">
-                  {detail}
-                </p>
-              </div>
-            </Reveal>
+              <dt className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-primary-foreground/70">
+                {row.label}
+              </dt>
+              <dd className="mt-2 font-display text-[clamp(2.5rem,5vw,4rem)] font-semibold leading-none tracking-[-0.02em] tabular-nums">
+                {row.figure}
+              </dd>
+              <p className="mt-2.5 text-small text-primary-foreground/70">{row.note}</p>
+            </div>
           ))}
-        </div>
+        </dl>
+
+        <p className="mt-12 border-t border-primary-foreground/15 pt-3.5 font-mono text-[11px] uppercase tracking-[0.12em] text-primary-foreground/60">
+          Figures read live from the circulation database ·{" "}
+          {new Date().getFullYear()}
+        </p>
       </div>
     </section>
   );

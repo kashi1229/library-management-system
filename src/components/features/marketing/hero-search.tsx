@@ -38,14 +38,13 @@ const POPULAR_SEARCHES = [
 ] as const;
 
 /**
- * Industrial-grade hero search engine combobox.
+ * The catalogue card's lookup line (spec 22).
  *
- * Capabilities:
- * - Real-time catalog suggestions with debounced abortable queries.
- * - Cover thumbnail, author, publication year, rating, and availability preview.
- * - Quick filter tags below the input for one-tap exploration.
- * - Fast clear button when input has text.
- * - Full ARIA combobox pattern with active descendant keyboard navigation.
+ * A real-time catalog combobox styled as a card-catalogue search: an inset
+ * paper field rather than a floating glass bar, because it sits *on* the
+ * catalogue card. The ARIA combobox pattern, the abortable debounced queries
+ * and the suggestion list are unchanged from Unit 20's implementation — only
+ * the shell was restyled for the register voice.
  */
 export function HeroSearch({ className }: { className?: string }) {
   const router = useRouter();
@@ -111,14 +110,14 @@ export function HeroSearch({ className }: { className?: string }) {
         role="search"
         onSubmit={onSubmit}
         className={cn(
-          "relative flex w-full items-center gap-2 rounded-xl border bg-surface/95 p-1.5 shadow-lift backdrop-blur-md transition-all duration-200",
+          "relative flex w-full items-center gap-2 rounded-md border bg-background p-1.5 transition-all duration-200",
           listOpen || focused
-            ? "border-ring/50 ring-[3px] ring-ring/15 shadow-lift"
+            ? "border-ring/50 ring-[3px] ring-ring/15"
             : "border-border hover:border-border/80",
         )}
       >
         <label htmlFor="hero-search" className="sr-only">
-          Search the catalog by title, author or ISBN
+          Look up a title, author or ISBN in the catalog
         </label>
 
         <div className="relative min-w-0 flex-1">
@@ -147,7 +146,7 @@ export function HeroSearch({ className }: { className?: string }) {
             onBlur={() => setFocused(false)}
             onChange={(event) => setTerm(event.target.value)}
             onKeyDown={combobox.onKeyDown}
-            placeholder="Search titles, authors, subjects, or ISBN…"
+            placeholder="Look up a title, author or ISBN…"
             className="h-11 w-full rounded-lg border border-transparent bg-transparent ps-11 pe-16 text-body text-foreground placeholder:text-muted-foreground focus-visible:outline-none"
           />
 
@@ -178,17 +177,17 @@ export function HeroSearch({ className }: { className?: string }) {
         </Button>
       </form>
 
-      {/* Popular quick searches */}
+      {/* Popular quick searches — filed like card-drawer tabs */}
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5 px-1">
-        <span className="text-caption font-medium text-muted-foreground">
-          Popular:
+        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+          Try:
         </span>
         {POPULAR_SEARCHES.map((item) => (
           <button
             key={item.label}
             type="button"
             onClick={() => handleQuickTag(item.query)}
-            className="inline-flex items-center rounded-md border border-border/80 bg-surface/70 px-2.5 py-1 text-caption text-foreground/80 transition-colors hover:border-primary/40 hover:bg-muted hover:text-foreground active:scale-[0.97]"
+            className="inline-flex items-center rounded-[3px] border border-border bg-background px-2.5 py-1 text-caption text-foreground/80 transition-colors hover:border-primary/40 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45 active:scale-[0.97]"
           >
             {item.label}
           </button>

@@ -139,7 +139,12 @@ responsive, and animated with purposeful, subtle motion.
 - `POST /api/maintenance/run` (admin or `CRON_SECRET`): expires stale reservations and promotes queues, generates due-soon and overdue notifications (idempotent per loan per day). Also triggered lazily when staff open the dashboard and via an Admin "Run maintenance" button.
 
 ### F17. Marketing Landing Page
-- Hero with animated headline and floating book covers, live stats (books, members, loans), category showcase, "How it works" in three steps, featured/new arrivals carousel, footer. Entirely driven by real data.
+- "Front Matter" editorial landing (Unit 23): monumental serif hero with live fact
+  line, in-card catalog search, and the latest accession shown as a plate; contents
+  anchors with native smooth scrolling; a full-bleed primary-colour figures band;
+  numbered chapters — shelf index, new-arrivals carousel, circulation steps, system
+  spec sheet — separated by hairlines; a flush-left epigraph; an accent-tinted
+  membership close. Entirely driven by real data; zero framer-motion on the page.
 
 ### F18. Platform Quality
 - Responsive from 360px to 1920px; dark and light themes; keyboard accessible; reduced-motion respected; loading, empty, error, and 404 states everywhere.

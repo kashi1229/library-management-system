@@ -2,27 +2,44 @@
 
 import * as React from "react";
 import { ArrowUp } from "lucide-react";
-import { motion, AnimatePresence } from "motion/react";
-import { usePrefersReducedMotion } from "@/hooks/use-motion-variants";
+import { useMediaQuery } from "@/hooks/use-media-query";
 
 /**
  * Floating "Back to Top" navigation button.
  *
- * Appears when the reader scrolls past 450px.
- * Smoothly scrolls to the top of the page when tapped.
+ * Appears when the reader scrolls past 450px, and smooth-scrolls to the top
+ * when tapped (instantly under reduced motion).
+ *
+ * **CSS transitions, not framer-motion (spec 23).** Unit 22 used
+ * `AnimatePresence` + `whileHover` for an 11px button — the last remaining
+ * `motion/react` import on the landing, part of the mobile Performance gap
+ * Unit 20 measured. The visibility is now a boolean whose two states are
+ * pure CSS (opacity, translate, pointer-events), so there is no animation
+ * library in the landing's client bundle at all.
  */
 export function BackToTop() {
   const [visible, setVisible] = React.useState(false);
-  const reduced = usePrefersReducedMotion();
+  const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
 
   React.useEffect(() => {
-    const handleScroll = () => {
+    let frame = 0;
+
+    const paint = () => {
+      frame = 0;
       setVisible(window.scrollY > 450);
     };
 
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener("scroll", handleScroll);
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(paint);
+    };
+
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   const scrollToTop = () => {
@@ -33,22 +50,19 @@ export function BackToTop() {
   };
 
   return (
-    <AnimatePresence>
-      {visible ? (
-        <motion.button
-          type="button"
-          onClick={scrollToTop}
-          aria-label="Scroll back to top"
-          initial={{ opacity: 0, scale: 0.8, y: 10 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.8, y: 10 }}
-          whileHover={reduced ? undefined : { y: -2 }}
-          whileTap={reduced ? undefined : { scale: 0.95 }}
-          className="fixed bottom-6 right-6 z-40 grid size-11 place-items-center rounded-full border border-border/80 bg-surface/90 text-foreground shadow-lift backdrop-blur-md transition-colors hover:border-primary hover:bg-surface focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/45"
-        >
-          <ArrowUp className="size-5 text-accent-ink" aria-hidden="true" strokeWidth={2} />
-        </motion.button>
-      ) : null}
-    </AnimatePresence>
+    <button
+      type="button"
+      onClick={scrollToTop}
+      aria-label="Scroll back to top"
+      tabIndex={visible ? 0 : -1}
+      aria-hidden={!visible}
+      className={`fixed bottom-6 right-6 z-40 grid size-11 place-items-center rounded-full border border-border/80 bg-surface/90 text-foreground shadow-lift backdrop-blur-md transition-all duration-200 hover:border-primary hover:bg-surface focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/45 motion-reduce:transition-none ${
+        visible
+          ? "pointer-events-auto translate-y-0 opacity-100"
+          : "pointer-events-none translate-y-2 opacity-0"
+      }`}
+    >
+      <ArrowUp className="size-5 text-accent-ink" aria-hidden="true" strokeWidth={2} />
+    </button>
   );
 }
