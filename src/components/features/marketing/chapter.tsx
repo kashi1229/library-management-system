@@ -2,17 +2,19 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * The numbered chapter head that opens every section of the "Front Matter"
- * landing (spec 23).
+ * The section head shared by every chapter of the landing.
  *
- * One primitive, every section the same: a two-digit mono numeral, a caps
- * label, and an optional right-hand figure, all held between two full-width
- * hairlines. The numbering is what makes eight sections read as one document
- * — front matter, chapters, colophon — instead of eight floating blocks.
+ * One primitive, every section the same: a small mono numeral, a sentence-case
+ * label, and an optional right-hand note, held between two full-width
+ * hairlines. The numbering is what makes the sections read as one document
+ * rather than a stack of unrelated blocks.
  *
- * `as="h2"` where the chapter has no serif headline of its own (the figure
- * band, whose labels *are* the content), `p` where a serif h2 follows, so the
+ * `as="h2"` where the chapter has no serif headline of its own (the figures
+ * band, whose labels are the content), `p` where a serif h2 follows, so the
  * page's heading order stays h1 → h2 → h3.
+ *
+ * `inverse` uses the band tokens rather than `primary-foreground` so the head
+ * stays warm paper ink on the forest band in both themes.
  */
 export function ChapterHead({
   number,
@@ -25,36 +27,34 @@ export function ChapterHead({
   /** Two-digit chapter numeral, e.g. "01". */
   number: string;
   children: ReactNode;
-  /** Right-hand figure or meta line, muted, mono. */
+  /** Right-hand note, muted and sentence case. */
   aside?: ReactNode;
   as?: "p" | "h2";
-  /**
-   * `paper` for sections on the page background, `inverse` for the one tinted
-   * band (`bg-primary`): the accent-ink numeral and the muted labels would sit
-   * muddy on the forest — in inverse they read in the band's own foreground.
-   */
+  /** `paper` for the page background, `inverse` for the forest band. */
   tone?: "paper" | "inverse";
   className?: string;
 }) {
   const Tag = as;
   const tones = {
     paper: {
-      numeral: "text-accent-ink",
-      label: "text-muted-foreground",
-      aside: "text-muted-foreground/80",
+      line: "border-border",
+      numeral: "text-muted-foreground",
+      label: "text-foreground",
+      aside: "text-muted-foreground",
     },
     inverse: {
-      numeral: "text-primary-foreground/60",
-      label: "text-primary-foreground/70",
-      aside: "text-primary-foreground/60",
+      line: "border-band-line",
+      numeral: "text-band-muted",
+      label: "text-band-foreground",
+      aside: "text-band-muted",
     },
   } as const;
 
   return (
     <Tag
       className={cn(
-        "flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1",
-        "border-y border-border py-2.5",
+        "flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-y py-3",
+        tones[tone].line,
         className,
       )}
     >
@@ -62,7 +62,7 @@ export function ChapterHead({
         <span
           aria-hidden="true"
           className={cn(
-            "font-mono text-[11px] font-semibold tabular-nums tracking-[0.08em]",
+            "font-mono text-caption tabular-nums",
             tones[tone].numeral,
           )}
         >
@@ -70,7 +70,7 @@ export function ChapterHead({
         </span>
         <span
           className={cn(
-            "font-mono text-[11px] font-medium uppercase tracking-[0.14em]",
+            "font-sans text-small font-medium tracking-normal",
             tones[tone].label,
           )}
         >
@@ -80,7 +80,7 @@ export function ChapterHead({
       {aside ? (
         <span
           className={cn(
-            "font-mono text-[11px] uppercase tracking-[0.14em]",
+            "font-sans text-small tracking-normal",
             tones[tone].aside,
           )}
         >

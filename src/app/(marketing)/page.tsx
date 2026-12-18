@@ -11,19 +11,20 @@ import { Epigraph } from "@/components/features/marketing/epigraph";
 import { MembershipBand } from "@/components/features/marketing/membership-band";
 import { ScrollProgress } from "@/components/features/marketing/scroll-progress";
 import { BackToTop } from "@/components/features/marketing/back-to-top";
+import { toLandingPolicy } from "@/components/features/marketing/policy";
 import type { PublicStats } from "@/types";
 
 export const metadata: Metadata = {
   title: "Athenaeum — Academic Library Management System",
   description:
-    "A university library catalog, circulation desk, reservation queue, and fine ledger in one unified system. Search, borrow, reserve, and return with effortless grace.",
+    "The university library catalog and circulation desk: search the collection, place holds, renew loans, and keep every fine in one ledger.",
   /** The root template's `title` does not flow into `og:title` — OpenGraph is its own
    *  namespace, so the landing repeats itself here rather than publishing the wrong
    *  headline in a share preview. */
   openGraph: {
     title: "Athenaeum — Academic Library Management System",
     description:
-      "A university library catalog, circulation desk, reservation queue, and fine ledger in one unified system.",
+      "The university library catalog and circulation desk: search the collection, place holds, renew loans, and keep every fine in one ledger.",
   },
 };
 
@@ -57,13 +58,13 @@ export default async function LandingPage() {
 
   const showcase = pickShowcaseCategories(stats.categories);
   const libraryName = settings?.libraryName ?? "Athenaeum";
+  const policy = toLandingPolicy(settings);
 
   return (
     <>
       <ScrollProgress />
       <Hero
         book={stats.newArrivals[0] ?? null}
-        libraryName={libraryName}
         figures={{ books: stats.books, copies: stats.copies, members: stats.members }}
       />
       <StatsBand
@@ -71,13 +72,14 @@ export default async function LandingPage() {
         copies={stats.copies}
         members={stats.members}
         loansThisMonth={stats.loansThisMonth}
+        policy={policy}
       />
       <ShelfIndex categories={showcase.categories} hidden={showcase.hidden} />
       <NewArrivals books={stats.newArrivals} />
-      <CirculationSteps />
+      <CirculationSteps policy={policy} />
       <SystemIndex />
       <Epigraph />
-      <MembershipBand libraryName={libraryName} />
+      <MembershipBand libraryName={libraryName} policy={policy} />
       <BackToTop />
     </>
   );

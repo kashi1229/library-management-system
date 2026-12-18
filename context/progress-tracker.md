@@ -40,6 +40,43 @@ Update this file after every meaningful implementation change.
   both are unit-sized changes with regression risk against verified units, so they are
   reported rather than improvised. Details in the Unit 20 section.
 
+## Landing unslop pass — "Parchment & Ink" (marketing page)
+
+Applied the `unslop` skill (CC BY 4.0, Damir Sokolovsky / [@heydamir](https://x.com/heydamir)) to `/` — full nine-pass pass over the existing landing, keeping features, section order and the Parchment & Ink voice.
+
+#### Direction
+- **Product:** the university library's catalog, circulation desk, hold queue and fine ledger for students, faculty and staff.
+- **Character:** assured, exact, quietly warm — a reading-room register, not a bookstore poster.
+- **World:** university reading room — cream paper, ink-black Fraunces, deep forest cloth, one terracotta shelf mark, real book jackets.
+- **Moments:** (1) the hero's newest-arrival plate — real jacket on a tinted well inside a surface panel with its catalog record; (2) the deep-forest figures band with four large serif numerals driven by Settings policy.
+- **Signature:** a 6px live shelf-status dot (success/warning) beside plain "On shelf" / "On loan" text, used only where availability is stated.
+
+#### Audit (heavily slopped)
+Tiny 10–11px uppercase wide-tracked mono labels across every section; bold system terms; italic terracotta `reach.`; shouty 108px `h1`; global negative tracking leaking onto 14px titles; generic "Every story, within reach."; jargon/hype ("circulation network", "Take your card.", "f_auto, q_auto", "RFC 4180", "Atomic", "effortless grace", "quiet, careful"); fake epigraph attribution; hardcoded policy values ignoring Settings; hero clutter (too many rows/actions, four quick-tag chips, two CTA buttons); the dark figures band flipping to bright mint (`bg-primary`) in dark; low-alpha tiny labels; accent CTA separation; gradient overlay on carousel covers; `transition-all` + hover shadow/translate/scale growth; Sparkles icon in the dropdown; `backdrop-blur` floating back-to-top; PublicNav logo pointing at the catalog instead of the landing.
+
+#### What changed (by pass)
+- **Spacing:** 4px rhythm throughout; consistent card/panel padding, line-up of icons/labels/numerals; hero vertical scale tightened so the forest band peeks ~32px at a 1440×900 fold (hero bottom == band top at 868px) with no dead band.
+- **Color:** added band tokens in `globals.css` (`--band`, `--band-foreground`, `--band-muted`, `--band-line`, light + dark) mapped to `--color-band*`; deep-forest band is band-aware in both themes; accent stays rare; all contrast pairings re-verified AA (band muted 7.68 light / 7.54 dark, band fg 11.05 / 11.44, muted on accent-soft 4.70 / 4.99, accent-ink on accent-soft 5.33 / 6.65, accent-ink on bg 6.19 / 9.06).
+- **Icons:** lucide only, one size/stroke; removed Sparkles from the search dropdown; back-to-top uses `ArrowUp` 16px stroke 1.5; icon alignment fixed.
+- **Copy:** plain, product-specific lines — "The library, from catalog to return", "Newest in the catalog", "On shelf"/"On loan", "Search books"; removed hype, jargon, fake attribution and unverifiable claims; epigraph becomes an unattributed principle; footer and nav copy rewritten; sentence-case labels.
+- **Type:** Fraunces display / Inter body / JetBrains Mono for catalogue figures; h1 72px/500 desktop and 44px/500 under 1024px; no uppercase tracked labels, no italic, no negative tracking on small text; card titles 18px/500 normal tracking; footer headings 14px sentence case; no text below 12px in main/footer.
+- **Layout:** section order and features preserved; hero reads as one composed split (search + facts + quiet catalog link, plate on the right); search placeholder "Search books" fits 360px; mobile search dropdown restructured so the footer button is outside `role="listbox"`; `PublicNav` logo now links to the landing with sr-only "{libraryName} home".
+- **Details:** nested radii; policy from `getSettings()` via new `src/components/features/marketing/policy.ts` (`LandingPolicy`, `DEFAULT_LANDING_POLICY` 14/2/7/48, `toLandingPolicy()`) passed to StatsBand (adds "Hold pickup window"), CirculationSteps and MembershipBand (also shows `libraryName` colophon); 6px signature dots beside status text; sparse real cover art (no gradient overlays) in the carousel; skeleton (`loading.tsx`) matches the new hero dimensions.
+- **Visuals:** no image-generation tool; the hero visual is built in code from the newest real cover + catalog metadata (`AccessionPlate`), framed on a tinted well inside a surface panel; no fake or stock imagery.
+- **Motion:** no framer-motion in landing sections; CSS `.hero-rise` entrance, rAF scroll progress and back-to-top; `transition-all` removed in favor of named color/surface transitions; reduced motion collapses animations to `1e-05s` / delay 0s, caps transitions at 150ms on `opacity, background-color, color, border-color`, hides the progress bar and sets scroll-behavior auto.
+
+Files touched (17 modified, 1 new): `src/app/globals.css`, `src/app/(marketing)/page.tsx`, `src/app/(marketing)/loading.tsx`, `src/components/features/marketing/{chapter,hero,hero-search,stats-band,shelf-index,new-arrivals,circulation-steps,system-index,epigraph,membership-band,scroll-progress,back-to-top}.tsx`, `src/components/layout/{public-nav,public-footer}.tsx`, new `src/components/features/marketing/policy.ts`.
+
+#### Dev-data correction (not repo code)
+The seeded "The Hobbit" cover was a mismatched jacket ("In the City"). Downloaded the real Open Library cover for ISBN 9780345339683 (41,944 bytes, 275×500), uploaded it through the same `signUpload("covers")` path the seed uses (public id `athenaeum/covers/xvbpiv4eiro9liohkn4d`), and updated only that book's `cover` field. The old asset was left in place; other seeded Hobbit metadata (category History, year 2000) was left untouched.
+
+#### Verification
+- `npm run lint` clean; `npm run build` clean (compiled 9.1s, TypeScript 14.2s, 46/46 pages).
+- Headless Chrome CDP pass at 1440×900 light/dark, 390×844, 360×800, 768×1024, 1920×1080: no horizontal overflow at any width; h1 72px/500 / 44px/500; hero image loaded at all widths; band bg `rgb(31,61,54)` light / `rgb(26,52,46)` dark with matching band foreground; no text under 12px; card title 18px/500 normal tracking; 6px dots; 3 search options for "the" with footer outside the listbox; ArrowDown moves the active option; clear closes the list; carousel scrolls 0→472 with disabled states flipping; back-to-top appears at y=1700 and returns to 0; scroll progress scaleX 0.35; theme toggle switches `html.dark`/`light` and label; reduced-motion emulation matches (`prefers-reduced-motion: reduce`, animation 1e-05s, delay 0s, transition cap 150ms, no progress bar, scroll-behavior auto); 0 console errors.
+- Focus ring confirmed via real mouse click (`border-ring/60 ring-2 ring-ring/15`); mobile 360 dropdown probe with poll-until-API wait: 3 options, listbox 314px inside 328px popover, title/status no overlap, no document overflow; screenshots reviewed for all widths and both themes.
+
+The unslop skill is CC BY 4.0 — credit: **unslop by @heydamir**.
+
 ## Hotfix — Cloudinary signed uploads returned 401 `Invalid Signature`
 
 **Reported by the developer as:** every image upload failing with

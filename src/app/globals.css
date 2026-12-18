@@ -58,6 +58,17 @@
   --danger-ink: #9e3722;
   --info-ink: #2e5a76;
 
+  /* --- Band (the landing's one full-bleed colour moment) --------------
+     Fixed in both themes. The figures band is the page's cloth binding: in
+     dark mode `--primary` flips to a light sage, which would turn the band
+     into a bright mint slab. These four values keep it deep forest with warm
+     paper ink wherever it appears. Contrast measured at 7.5:1 or better for
+     muted text and 11:1 for body ink in both themes. */
+  --band: #1f3d36;
+  --band-foreground: #faf7f2;
+  --band-muted: #c8d3ce;
+  --band-line: rgb(250 247 242 / 0.18);
+
   /* Floating surfaces (dialog, sheet, popover, dropdown, select, tooltip) */
   --popover: #ffffff;
   --popover-foreground: #1c1917;
@@ -144,6 +155,12 @@
   --danger-ink: #f5a08c;
   --info-ink: #9ccbe6;
 
+  /* --- Band: slightly deeper at night so it still reads as the dark spine */
+  --band: #1a342e;
+  --band-foreground: #f2ede4;
+  --band-muted: #b8c6bf;
+  --band-line: rgb(242 237 228 / 0.16);
+
   /* --- Floating surfaces ---------------------------------------------- */
   --popover: #232019;
   --popover-foreground: #f2ede4;
@@ -179,6 +196,11 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-accent-soft: var(--accent-soft);
   --color-accent-ink: var(--accent-ink);
+
+  --color-band: var(--band);
+  --color-band-foreground: var(--band-foreground);
+  --color-band-muted: var(--band-muted);
+  --color-band-line: var(--band-line);
 
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);

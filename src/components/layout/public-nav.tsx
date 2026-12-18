@@ -106,11 +106,11 @@ export function PublicNav({
     >
       <div className="container-page flex h-16 items-center gap-4">
         <Link
-          href={ROUTES.catalog}
+          href={ROUTES.landing}
           className="shrink-0 rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/45 focus-visible:outline-none"
         >
           <Logo name={libraryName} />
-          <span className="sr-only">{libraryName} catalog home</span>
+          <span className="sr-only">{libraryName} home</span>
         </Link>
 
         <nav aria-label="Main" className="hidden min-w-0 items-center gap-1 md:flex">

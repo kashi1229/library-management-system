@@ -62,8 +62,8 @@ export function PublicFooter({
         <div className="space-y-3">
           <Logo name={libraryName} />
           <p className="max-w-xs text-small text-pretty text-muted-foreground">
-            A quiet, careful catalog for the university library. Borrow, reserve and keep
-            track of what you have read.
+            The catalog, circulation desk, hold queue, and fine ledger for the
+            university library.
           </p>
           {contactEmail ? (
             <p className="flex items-center gap-2 text-small text-muted-foreground">
@@ -80,7 +80,7 @@ export function PublicFooter({
 
         {COLUMNS.map((column) => (
           <nav key={column.title} aria-label={column.title} className="space-y-3">
-            <h2 className="text-caption font-semibold tracking-wide text-muted-foreground uppercase">
+            <h2 className="text-small font-medium text-foreground">
               {column.title}
             </h2>
             <ul className="space-y-1">

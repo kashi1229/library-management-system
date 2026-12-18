@@ -4,22 +4,24 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { BookCover } from "@/components/common/book-cover";
-import { AvailabilityBadge } from "@/components/features/catalog/availability-badge";
 import { ChapterHead } from "@/components/features/marketing/chapter";
 import { ROUTES } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 import type { CatalogBook } from "@/types";
 
 const PAGE_STEP = 0.8;
 
 /**
- * §03 — Recently accessioned (spec 23).
+ * §03 — Recently added.
  *
- * The shelf keeps its Unit 20 mechanics untouched — native scroll-snap, pointer
- * drag, edge fades, arrow buttons with keyboard scrolling, `eager` covers
- * (a lazy image clipped out of a horizontal scrollport is never fetched until
- * the user drags — the Unit 20 diagnosis). The frame changed: a full-bleed
- * muted band with the chapter head, and the category chip moved off the image
- * into the card's mono footer, where it belongs with the year.
+ * The shelf keeps its native scroll-snap, pointer drag, edge fades, keyboard
+ * arrow scrolling and eager covers. The cards are quieter than a storefront:
+ * a hairline border, a flat cover, the category and year, a serif title, the
+ * author, and one footer line that says whether a copy is free.
+ *
+ * No hover lift and no cover zoom. The only hover change is the border, so the
+ * shelf reads as a row of records rather than a row of buttons competing for
+ * attention.
  */
 export function NewArrivals({ books }: { books: CatalogBook[] }) {
   const trackRef = React.useRef<HTMLDivElement>(null);
@@ -122,51 +124,48 @@ export function NewArrivals({ books }: { books: CatalogBook[] }) {
     <section
       id="accessions"
       aria-labelledby="accessions-heading"
-      className="scroll-mt-24 border-b border-border bg-muted/40 py-14 md:py-20"
+      className="scroll-mt-24 border-b border-border bg-muted/40 py-20 md:py-28"
     >
       <div className="container-page">
-        <ChapterHead number="03" aside="Latest to the shelf">
-          Recently accessioned
+        <ChapterHead number="03" aside="Newest first">
+          New arrivals
         </ChapterHead>
 
         <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
           <h2
             id="accessions-heading"
-            className="text-balance font-display text-3xl font-semibold leading-[1.05] tracking-[-0.025em] text-foreground sm:text-4xl"
+            className="text-balance font-display text-3xl font-medium leading-[1.1] tracking-[-0.015em] text-foreground sm:text-4xl"
           >
-            The shelf
+            Recently added to the shelf
           </h2>
 
-          {/* Carousel arrows */}
-          <div className="flex items-center gap-1.5 rounded-md border border-border bg-surface p-1 shadow-soft">
+          <div className="flex items-center gap-1">
             <button
               type="button"
-              aria-label="Scroll new arrivals shelf left"
+              aria-label="Scroll new arrivals left"
               disabled={edges.start}
               onClick={() => scrollBy(-1)}
-              className="grid size-10 place-items-center rounded-md text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:text-muted-foreground/40 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/45"
+              className="grid size-10 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
             >
-              <ChevronLeft aria-hidden="true" strokeWidth={1.75} className="size-5" />
+              <ChevronLeft aria-hidden="true" strokeWidth={1.5} className="size-5" />
             </button>
-            <span className="h-4 w-px bg-border" aria-hidden="true" />
             <button
               type="button"
-              aria-label="Scroll new arrivals shelf right"
+              aria-label="Scroll new arrivals right"
               disabled={edges.end}
               onClick={() => scrollBy(1)}
-              className="grid size-10 place-items-center rounded-md text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:text-muted-foreground/40 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/45"
+              className="grid size-10 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
             >
-              <ChevronRight aria-hidden="true" strokeWidth={1.75} className="size-5" />
+              <ChevronRight aria-hidden="true" strokeWidth={1.5} className="size-5" />
             </button>
           </div>
         </div>
 
-        {/* Scroll port */}
         <div className="relative -mx-4 mt-8 sm:-mx-6">
           <div
             ref={trackRef}
             role="region"
-            aria-label="New arrivals book shelf, horizontally scrollable"
+            aria-label="New arrivals, horizontally scrollable"
             tabIndex={0}
             onKeyDown={onKeyDown}
             onPointerDown={onPointerDown}
@@ -187,7 +186,7 @@ export function NewArrivals({ books }: { books: CatalogBook[] }) {
               {books.map((book) => (
                 <li
                   key={book._id}
-                  className="w-[190px] shrink-0 sm:w-[220px]"
+                  className="w-[200px] shrink-0 sm:w-[224px]"
                   style={{ scrollSnapAlign: "start" }}
                 >
                   <ShelfCard book={book} />
@@ -197,21 +196,19 @@ export function NewArrivals({ books }: { books: CatalogBook[] }) {
           </div>
         </div>
 
-        {/* Footer info & catalog route */}
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-4 border-t border-border/60 pt-4">
-          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-            Updated continuously as cataloguing completes
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4">
+          <p className="text-small text-muted-foreground">
+            Updated as new titles are catalogued.
           </p>
 
           <Link
             href={`${ROUTES.catalog}?sort=newest`}
-            className="group inline-flex min-h-11 items-center gap-1.5 rounded-md text-small font-medium text-accent-ink underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/45"
+            className="group inline-flex min-h-11 items-center gap-1.5 rounded-sm text-small font-medium text-accent-ink underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
           >
-            <span>View the full accession record in the catalog</span>
+            View all new arrivals
             <ArrowRight
               aria-hidden="true"
-              strokeWidth={1.75}
-              className="size-4 transition-transform duration-200 group-hover:translate-x-1"
+              className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none"
             />
           </Link>
         </div>
@@ -221,16 +218,22 @@ export function NewArrivals({ books }: { books: CatalogBook[] }) {
 }
 
 function ShelfCard({ book }: { book: CatalogBook }) {
+  const onShelf = book.effectiveAvailable > 0;
+  const status = onShelf
+    ? `${book.effectiveAvailable} of ${book.totalCopies} available`
+    : book.totalCopies === 0
+      ? "No copies"
+      : "On loan";
+
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-lg border border-border/80 bg-surface shadow-soft transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lift motion-reduce:hover:translate-y-0">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-foreground/25">
       <Link
         href={`/catalog/${book.slug}`}
         className="flex flex-1 flex-col focus-visible:outline-none"
       >
         <span className="sr-only">{book.title}</span>
 
-        {/* Cover with availability at the foot of the image */}
-        <div className="relative overflow-hidden bg-muted">
+        <div className="border-b border-border bg-muted">
           <BookCover
             publicId={book.cover?.publicId}
             url={book.cover?.url}
@@ -238,40 +241,43 @@ function ShelfCard({ book }: { book: CatalogBook }) {
             author={book.authors[0]}
             categoryColor={book.category.color}
             width={340}
-            sizes="(max-width: 640px) 190px, 220px"
+            sizes="(max-width: 640px) 200px, 224px"
             eager
-            className="rounded-none border-b border-border/80 transition-transform duration-300 group-hover:scale-[1.02]"
+            className="rounded-none border-0"
           />
-
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-background/75 via-background/40 to-transparent p-2.5">
-            <AvailabilityBadge
-              available={book.effectiveAvailable}
-              total={book.totalCopies}
-              size="sm"
-              className="ms-auto flex"
-            />
-          </div>
         </div>
 
-        {/* Card details */}
-        <div className="flex flex-1 flex-col justify-between p-3.5">
+        <div className="flex flex-1 flex-col justify-between p-4">
           <div>
-            <h3 className="line-clamp-2 font-display text-small font-semibold leading-snug text-pretty text-foreground transition-colors group-hover:text-accent-ink">
+            <p className="text-caption text-muted-foreground">
+              {book.category.name}
+              {book.publishedYear ? ` · ${book.publishedYear}` : ""}
+            </p>
+            <h3 className="mt-1.5 line-clamp-2 text-pretty font-display text-lg font-medium leading-snug tracking-normal text-foreground">
               {book.title}
             </h3>
-            <p className="mt-1 line-clamp-1 text-caption text-muted-foreground">
+            <p className="mt-1 line-clamp-1 text-small text-muted-foreground">
               {book.authors.join(", ")}
             </p>
           </div>
 
-          <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/60 pt-2 font-mono text-[11px] text-muted-foreground">
-            <span className="truncate">
-              {book.category.name}
-              {book.publishedYear ? ` · ${book.publishedYear}` : ""}
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-2.5 text-caption text-muted-foreground">
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "size-1.5 shrink-0 rounded-full",
+                  onShelf ? "bg-success" : "bg-warning",
+                )}
+              />
+              <span className="truncate">{status}</span>
             </span>
             {book.ratingCount > 0 ? (
-              <span className="flex shrink-0 items-center gap-0.5 font-medium text-accent-ink">
-                <Star className="size-3 fill-accent text-accent" aria-hidden="true" />
+              <span className="flex shrink-0 items-center gap-1 tabular-nums">
+                <Star
+                  className="size-3 fill-accent text-accent"
+                  aria-hidden="true"
+                />
                 {book.ratingAvg.toFixed(1)}
               </span>
             ) : null}

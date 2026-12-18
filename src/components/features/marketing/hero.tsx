@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, UserPlus } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import { ArrowRight } from "lucide-react";
+import type { ReactNode } from "react";
 import { BookCover } from "@/components/common/book-cover";
 import { HeroSearch } from "@/components/features/marketing/hero-search";
 import { cn } from "@/lib/utils";
@@ -8,20 +8,19 @@ import { ROUTES } from "@/lib/constants";
 import type { CatalogBook } from "@/types";
 
 /**
- * Hero — "Front matter" (spec 23).
+ * Hero — the reading room's opening spread.
  *
- * The opening of the landing as the opening of a publication: a masthead
- * hairline row, then the headline at monument scale, then the one live line
- * of facts, then the search — the primary action — and the plate of the
- * latest accession standing in the right column like a plate in a book.
+ * Left: the statement, the one-line explanation, the lookup, and the live
+ * counts. Right: the newest accession as a real catalog record — cover in a
+ * tinted well, title and authors, then subject, shelf, year and ISBN.
  *
- * What is deliberately *not* here, from the Register and before it: no
- * catalogue-card costume, no tilt, no stamps, no grain. The type is the
- * imagery; the cover is the only picture; every number is read from the
- * database by `getPublicStats()`, never painted on.
+ * The actions are deliberately few: the search is the primary action, the
+ * catalog link is the quiet second, and membership waits for the close of the
+ * page. Every number is read from `getPublicStats()`; the cover is the only
+ * picture, and it is a real jacket rather than a decorative stack.
  *
- * The entrance stays CSS-only (`.hero-rise`): it paints at first paint,
- * before any JavaScript — the LCP lesson from Unit 20, kept.
+ * The entrance stays CSS-only (`.hero-rise`): it paints at first paint, before
+ * any JavaScript, so the LCP element is never waiting on hydration.
  */
 const CONTENTS = [
   { href: "#figures", label: "Figures" },
@@ -32,36 +31,30 @@ const CONTENTS = [
 
 export function Hero({
   book,
-  libraryName,
   figures,
 }: {
   book: CatalogBook | null;
-  libraryName: string;
   figures: { books: number; copies: number; members: number };
 }) {
   return (
     <section className="relative border-b border-border">
-      {/* Masthead: the publication's running head, and the page contents. */}
-      <div className="container-page flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-border py-2.5">
-        <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-          <span className="font-semibold text-foreground">{libraryName}</span>
-          <span aria-hidden="true" className="mx-2 text-border">
-            /
-          </span>
-          Reading room
+      {/* Running head: where we are, and what is on the page. */}
+      <div className="container-page flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-border py-2.5">
+        <p className="text-small text-muted-foreground">
+          University library catalog and circulation
         </p>
-        <nav aria-label="Page contents" className="order-last w-full sm:order-none sm:w-auto">
-          <ul className="flex flex-wrap items-baseline gap-x-1 gap-y-1">
+        <nav aria-label="Page contents">
+          <ul className="flex flex-wrap items-center gap-x-1 gap-y-1">
             {CONTENTS.map((item, index) => (
-              <li key={item.href} className="flex items-baseline">
+              <li key={item.href} className="flex items-center">
                 <a
                   href={item.href}
-                  className="rounded-sm px-1.5 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
+                  className="inline-flex min-h-9 items-center rounded-sm px-1.5 text-small text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
                 >
                   {item.label}
                 </a>
                 {index < CONTENTS.length - 1 ? (
-                  <span aria-hidden="true" className="font-mono text-[11px] text-border">
+                  <span aria-hidden="true" className="text-border">
                     ·
                   </span>
                 ) : null}
@@ -71,78 +64,63 @@ export function Hero({
         </nav>
       </div>
 
-      <div className="container-page pb-14 pt-10 sm:pb-16 sm:pt-14 lg:pb-20">
-        <div className="grid gap-10 sm:mt-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
-          {/* ——— Left: the headline, the live line, the search ——— */}
-          <div className="min-w-0 lg:col-start-1 lg:row-start-1">
-            <h1 className="hero-rise max-w-[12ch] font-display text-[clamp(3rem,7.5vw,6.75rem)] font-semibold leading-[0.95] tracking-[-0.035em] text-foreground">
-              Every story, within <em className="italic text-accent">reach.</em>
+      <div className="container-page pb-16 pt-12 sm:pt-16 lg:pb-14 lg:pt-12">
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16">
+          {/* ——— Left: statement, lookup, live counts ——— */}
+          <div className="min-w-0">
+            <h1 className="hero-rise max-w-[15ch] font-display text-[clamp(2.75rem,5.6vw,4.5rem)] font-medium leading-[1.02] tracking-[-0.02em] text-foreground">
+              The library, from catalog to return
             </h1>
 
-            <p
-              className="hero-rise mt-7 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground"
-              style={{ animationDelay: "200ms" }}
-            >
-              <span aria-hidden="true" className="size-1.5 self-center rounded-full bg-success" />
-              <span className="tabular-nums">{figures.books} titles accessioned</span>
-              <span aria-hidden="true" className="text-border">
-                ·
-              </span>
-              <span className="tabular-nums">{figures.copies} copies on shelf</span>
-              <span aria-hidden="true" className="text-border">
-                ·
-              </span>
-              <span className="tabular-nums">{figures.members} members</span>
-            </p>
-          </div>
+            <div className="hero-rise" style={{ animationDelay: "120ms" }}>
+              <p className="mt-6 max-w-lg text-pretty text-body text-muted-foreground md:text-lg">
+                Search the catalog, borrow from the desk, and keep every hold,
+                renewal, and fine in one place.
+              </p>
 
-          <div
-            className="hero-rise min-w-0 lg:col-start-1 lg:row-start-2"
-            style={{ animationDelay: "280ms" }}
-          >
-            <p className="max-w-xl text-pretty text-body text-muted-foreground md:text-lg">
-              The catalog, the circulation desk and the hold queue of{" "}
-              {libraryName} — one register, kept current to the minute. Look a
-              book up, take it home, and let the ledger do its own bookkeeping.
-            </p>
-
-            <div className="mt-7 max-w-xl">
-              <HeroSearch className="max-w-none" />
-            </div>
-
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div>
-                <Link
-                  href={ROUTES.catalog}
-                  className={buttonVariants({
-                    size: "lg",
-                    className: "shadow-md hover:shadow-lg transition-all",
-                  })}
-                >
-                  Browse the catalog
-                  <ArrowRight aria-hidden="true" className="size-4" />
-                </Link>
+              <div className="mt-7 max-w-xl">
+                <HeroSearch className="max-w-none" />
               </div>
-              <div>
-                <Link
-                  href={ROUTES.register}
-                  className={buttonVariants({
-                    size: "lg",
-                    variant: "outline",
-                    className: "bg-surface/60 hover:bg-muted shadow-sm transition-all",
-                  })}
-                >
-                  <UserPlus aria-hidden="true" className="size-4 text-accent" />
-                  Create member account
-                </Link>
-              </div>
+
+              <p className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted-foreground">
+                <span
+                  aria-hidden="true"
+                  className="size-1.5 rounded-full bg-success"
+                />
+                <span className="tabular-nums">
+                  {figures.books.toLocaleString("en-US")} titles
+                </span>
+                <span aria-hidden="true" className="text-border">
+                  ·
+                </span>
+                <span className="tabular-nums">
+                  {figures.copies.toLocaleString("en-US")} copies
+                </span>
+                <span aria-hidden="true" className="text-border">
+                  ·
+                </span>
+                <span className="tabular-nums">
+                  {figures.members.toLocaleString("en-US")} members
+                </span>
+              </p>
+
+              <Link
+                href={ROUTES.catalog}
+                className="group mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-sm text-small font-medium text-accent-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
+              >
+                Browse the full catalog
+                <ArrowRight
+                  aria-hidden="true"
+                  className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none"
+                />
+              </Link>
             </div>
           </div>
 
-          {/* ——— Right: the latest accession, as a plate ——— */}
+          {/* ——— Right: the newest accession, as a catalog record ——— */}
           <div
-            className="hero-rise min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1"
-            style={{ animationDelay: "360ms" }}
+            className="hero-rise min-w-0"
+            style={{ animationDelay: "200ms" }}
           >
             <AccessionPlate book={book} />
           </div>
@@ -153,50 +131,47 @@ export function Hero({
 }
 
 /**
- * The latest accession as a plate: the real cover standing on a hairline
- * plinth, its record beneath it as caption typography. No card box — the
- * plate sits directly on the page, the way a figure does in a printed book.
- * Fields that do not exist on the record (`shelfLocation`, `isbn` may be
- * null) simply don't print rather than showing a placeholder.
+ * The newest accession as a catalog record: a surface panel, a tinted well for
+ * the real jacket, and the fields a reader would find on the record itself.
+ * Fields that do not exist on the book (`shelfLocation`, `isbn` may be null)
+ * simply do not print rather than showing a placeholder.
  */
 function AccessionPlate({ book }: { book: CatalogBook | null }) {
   const onShelf = book ? book.effectiveAvailable > 0 : false;
 
   return (
-    <figure className="max-w-md lg:max-w-none">
-      <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-y border-border py-2.5">
-        <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-          Latest accession
+    <figure className="rounded-xl border border-border bg-surface p-5 sm:p-6">
+      <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <span className="text-small font-medium text-foreground">
+          Newest in the catalog
         </span>
         {book ? (
-          <span
-            className={cn(
-              "font-mono text-[11px] font-semibold uppercase tracking-[0.14em]",
-              onShelf ? "text-success-ink" : "text-warning-ink",
-            )}
-          >
+          <span className="inline-flex items-center gap-1.5 text-small text-muted-foreground">
+            <span
+              aria-hidden="true"
+              className={cn(
+                "size-1.5 rounded-full",
+                onShelf ? "bg-success" : "bg-warning",
+              )}
+            />
             {onShelf ? "On shelf" : "On loan"}
           </span>
-        ) : (
-          <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-ink">
-            Accessioning
-          </span>
-        )}
+        ) : null}
       </figcaption>
 
       {book ? (
         <>
-          <div className="mt-6 flex gap-5 sm:gap-6">
+          <div className="mt-4 flex min-h-[17.5rem] items-center justify-center rounded-lg bg-muted/70 px-6 py-5">
             {/*
-             * The cover link repeats the title link's destination with no
-             * text of its own — the title below is the accessible way in,
-             * so this one is hidden from the tab order and the a11y tree.
+             * The cover link repeats the title link's destination with no text
+             * of its own — the title below is the accessible way in, so this one
+             * is hidden from the tab order and the a11y tree.
              */}
             <Link
               href={`/catalog/${book.slug}`}
               aria-hidden="true"
               tabIndex={-1}
-              className="w-36 shrink-0 focus-visible:outline-none sm:w-44"
+              className="block w-[152px] shrink-0 focus-visible:outline-none sm:w-[160px]"
             >
               <BookCover
                 publicId={book.cover?.publicId}
@@ -204,30 +179,28 @@ function AccessionPlate({ book }: { book: CatalogBook | null }) {
                 title={book.title}
                 author={book.authors[0]}
                 categoryColor={book.category.color}
-                width={352}
-                sizes="(max-width: 640px) 144px, 176px"
+                width={320}
+                sizes="(max-width: 640px) 152px, 160px"
                 priority
                 alt=""
-                className="shadow-soft"
+                className="shadow-lift"
               />
             </Link>
-
-            <div className="min-w-0 flex-1">
-              <h2 className="text-balance font-display text-h3 font-semibold leading-snug tracking-[-0.02em] text-foreground">
-                <Link
-                  href={`/catalog/${book.slug}`}
-                  className="underline-offset-4 hover:underline focus-visible:outline-none"
-                >
-                  {book.title}
-                </Link>
-              </h2>
-              <p className="mt-1.5 text-small text-muted-foreground">
-                {book.authors.join(", ")}
-              </p>
-            </div>
           </div>
 
-          <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-border pt-4 text-small">
+          <h2 className="mt-4 text-balance font-display text-2xl font-medium leading-snug tracking-normal text-foreground">
+            <Link
+              href={`/catalog/${book.slug}`}
+              className="underline-offset-4 hover:underline focus-visible:outline-none"
+            >
+              {book.title}
+            </Link>
+          </h2>
+          <p className="mt-1 text-small text-muted-foreground">
+            {book.authors.join(", ")}
+          </p>
+
+          <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-border pt-3.5">
             <PlateField term="Subject">{book.category.name}</PlateField>
             {book.shelfLocation ? (
               <PlateField term="Shelf" mono>
@@ -244,30 +217,32 @@ function AccessionPlate({ book }: { book: CatalogBook | null }) {
             ) : null}
           </dl>
 
-          <div className="mt-5 border-t border-border pt-3.5">
+          <div className="mt-4 border-t border-border pt-1">
             <Link
               href={`/catalog/${book.slug}`}
-              className="group inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-accent-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
+              className="group inline-flex min-h-11 items-center gap-1.5 rounded-sm text-small font-medium text-accent-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
             >
-              Open full record
-              <ArrowUpRight
+              Open the catalog record
+              <ArrowRight
                 aria-hidden="true"
-                className="size-3.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none"
               />
             </Link>
           </div>
         </>
       ) : (
-        <p className="mt-6 text-pretty text-small text-muted-foreground">
-          Nothing accessioned yet — volumes appear here as cataloguing
-          completes. The lookup above still searches the whole catalog.
-        </p>
+        <div className="mt-4 flex min-h-[17.5rem] items-center justify-center rounded-lg bg-muted/70 px-6 py-5">
+          <p className="max-w-xs text-pretty text-small text-muted-foreground">
+            Nothing has been catalogued yet. New titles appear here as they are
+            added, and the search above covers the whole catalog.
+          </p>
+        </div>
       )}
     </figure>
   );
 }
 
-/** One caption field: small-caps term over the value, stacked. */
+/** One record field: a small muted term over a 14px value. */
 function PlateField({
   term,
   mono = false,
@@ -275,17 +250,15 @@ function PlateField({
 }: {
   term: string;
   mono?: boolean;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <div className="min-w-0">
-      <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-        {term}
-      </dt>
+      <dt className="text-caption text-muted-foreground">{term}</dt>
       <dd
         className={cn(
-          "mt-0.5 truncate text-foreground",
-          mono && "font-mono text-caption tabular-nums",
+          "mt-0.5 truncate text-small text-foreground",
+          mono && "font-mono tabular-nums",
         )}
       >
         {children}

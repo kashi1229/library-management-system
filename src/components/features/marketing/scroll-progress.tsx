@@ -63,7 +63,7 @@ export function ScrollProgress() {
     <div
       ref={barRef}
       aria-hidden="true"
-      className="fixed inset-x-0 top-0 z-50 h-0.5 origin-left bg-accent will-change-transform"
+      className="fixed inset-x-0 top-0 z-50 h-0.5 origin-left bg-foreground/30 will-change-transform"
       style={{ transform: "scaleX(0)" }}
     />
   );

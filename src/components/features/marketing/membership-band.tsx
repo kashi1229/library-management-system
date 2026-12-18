@@ -1,52 +1,63 @@
 import Link from "next/link";
 import { ArrowRight, UserPlus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import type { LandingPolicy } from "@/components/features/marketing/policy";
 import { ROUTES } from "@/lib/constants";
 
 /**
- * The close (spec 23): a full-bleed band in the accent tint — the page's warm
- * last chapter, balancing the forest figures band that opened the body. The
- * ask and its four promises sit on one grid: serif statement and the
- * membership facts on the left, the two calls to action on the right.
+ * The close: a full-bleed band in the accent tint, balancing the forest
+ * figures band that opened the body. The statement and the four membership
+ * facts sit on the left, the two calls to action on the right.
+ *
+ * The loan and pickup lines come from Settings, like the figures band and the
+ * circulation chapter, so the promise made here matches the desk.
  */
-const BENEFITS = [
-  { label: "Reservations", value: "queue alerts" },
-  { label: "Loans", value: "14 days · 2 renewals" },
-  { label: "Reading list", value: "wishlist & reviews" },
-  { label: "Membership", value: "free for campus" },
-] as const;
+export function MembershipBand({
+  libraryName,
+  policy,
+}: {
+  libraryName: string;
+  policy: LandingPolicy;
+}) {
+  const benefits = [
+    { label: "Loans", value: `${policy.loanPeriodDays} days, up to ${policy.maxRenewals} renewals` },
+    { label: "Holds", value: "First come, first served" },
+    { label: "Pickup", value: `${policy.reservationHoldHours} hours once a copy is ready` },
+    { label: "Membership", value: "Free for students and faculty" },
+  ];
 
-export function MembershipBand({ libraryName }: { libraryName: string }) {
   return (
     <section
       id="membership"
       aria-labelledby="membership-heading"
       className="scroll-mt-24 border-b border-border bg-accent-soft"
     >
-      <div className="container-page py-14 md:py-20">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
+      <div className="container-page py-20 md:py-24">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16">
           <div className="min-w-0">
-            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-accent-ink">
-              Membership · open to the campus
+            <p className="text-small font-medium text-accent-ink">
+              Membership
             </p>
             <h2
               id="membership-heading"
-              className="mt-3 max-w-md text-balance font-display text-4xl font-semibold leading-[1.02] tracking-[-0.03em] text-foreground sm:text-5xl"
+              className="mt-3 max-w-md text-balance font-display text-4xl font-medium leading-[1.05] tracking-[-0.02em] text-foreground sm:text-5xl"
             >
-              Take your card.
+              Join the library
             </h2>
             <p className="mt-4 max-w-md text-pretty text-body text-muted-foreground">
-              Join {libraryName}&rsquo;s circulation network — issue books,
+              A member account is free for students and faculty. Borrow books,
               place holds, and keep your loans and fines in one ledger.
             </p>
 
-            <dl className="mt-8 grid max-w-lg grid-cols-2 gap-x-8 gap-y-4 border-t border-border pt-5 text-small sm:grid-cols-2">
-              {BENEFITS.map((row) => (
-                <div key={row.label} className="min-w-0 border-b border-border/70 pb-3">
-                  <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+            <dl className="mt-8 grid max-w-lg grid-cols-2 gap-x-8 gap-y-4 border-t border-border pt-5">
+              {benefits.map((row) => (
+                <div key={row.label} className="min-w-0 border-b border-border pb-3">
+                  <dt className="text-caption text-muted-foreground">
                     {row.label}
                   </dt>
-                  <dd className="mt-1 text-foreground">{row.value}</dd>
+                  <dd className="mt-1 text-small text-foreground">
+                    {row.value}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -57,8 +68,7 @@ export function MembershipBand({ libraryName }: { libraryName: string }) {
               href={ROUTES.register}
               className={buttonVariants({
                 size: "lg",
-                variant: "accent",
-                className: "w-full shadow-md hover:shadow-lg sm:w-auto sm:self-start sm:px-8",
+                className: "w-full sm:w-auto sm:self-start sm:px-8",
               })}
             >
               <UserPlus aria-hidden="true" className="size-4" />
@@ -69,19 +79,29 @@ export function MembershipBand({ libraryName }: { libraryName: string }) {
               className={buttonVariants({
                 size: "lg",
                 variant: "outline",
-                className: "w-full bg-surface/70 sm:w-auto sm:self-start sm:px-8",
+                className: "w-full bg-transparent sm:w-auto sm:self-start sm:px-8",
               })}
             >
               Browse the catalog
               <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
 
-            <p className="mt-4 border-t border-border pt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-              No fees for registered students &amp; faculty · encrypted
-              sessions · no commercial tracking
+            <p className="mt-3 text-small text-muted-foreground">
+              Already registered?{" "}
+              <Link
+                href={ROUTES.login}
+                className="rounded-sm font-medium text-accent-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
+              >
+                Sign in
+              </Link>
             </p>
           </div>
         </div>
+
+        <p className="mt-12 border-t border-border pt-5 text-small text-muted-foreground">
+          {libraryName} is the university library catalog, circulation desk,
+          hold queue, and fine ledger.
+        </p>
       </div>
     </section>
   );

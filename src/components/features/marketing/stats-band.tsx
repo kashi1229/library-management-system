@@ -1,42 +1,42 @@
 import { ChapterHead } from "@/components/features/marketing/chapter";
+import type { LandingPolicy } from "@/components/features/marketing/policy";
+import { cn } from "@/lib/utils";
 
 /**
- * §01 — The collection in figures (spec 23).
+ * §01 — The collection in figures.
  *
- * The four live figures as a full-bleed band in the primary colour: the page's
- * one dark spine, and the answer to the Register's floating ledger card. The
- * numbers are the design — set at `clamp(2.5rem, 5vw, 4rem)` in the display
- * serif, divided by hairlines, with mono-caps labels and one small note each.
+ * The four live figures as the page's one full-bleed colour moment: deep forest
+ * in both themes, with warm paper ink on it. The band tokens are fixed rather
+ * than mapped to `primary`, because `primary` flips to a light sage at night
+ * and would turn this into a bright mint slab.
  *
- * In dark mode the primary token flips to light sage with dark ink on it, so
- * the band inverts with the theme by design (contrast ≈ 7.4:1) — both themes
- * are token-driven, not hardcoded.
- *
- * Every figure is read from the same `getPublicStats()` call as the hero's
- * plate, so nothing here is invented for the layout. No count-up animation:
- * the figures are already printed when the band scrolls into view.
+ * Every figure is read from `getPublicStats()` or from Settings, so nothing here
+ * is invented for the layout. No count-up animation: the numbers are printed
+ * when the page arrives.
  */
 export function StatsBand({
   books,
   copies,
   members,
   loansThisMonth,
+  policy,
 }: {
   books: number;
   copies: number;
   members: number;
   loansThisMonth: number;
+  policy: LandingPolicy;
 }) {
   const rows = [
     {
       label: "Catalogued titles",
       figure: books.toLocaleString("en-US"),
-      note: `${copies.toLocaleString("en-US")} shelf copies accessioned`,
+      note: `${copies.toLocaleString("en-US")} copies in the collection`,
     },
     {
       label: "Registered members",
       figure: members.toLocaleString("en-US"),
-      note: "registered students & faculty",
+      note: "active member accounts",
     },
     {
       label: "Loans this month",
@@ -44,9 +44,9 @@ export function StatsBand({
       note: "issued in the last 30 days",
     },
     {
-      label: "Hold window",
-      figure: "48h",
-      note: "a copy is held for pickup on return",
+      label: "Hold pickup window",
+      figure: `${policy.reservationHoldHours}h`,
+      note: "a ready hold waits this long",
     },
   ];
 
@@ -54,37 +54,35 @@ export function StatsBand({
     <section
       id="figures"
       aria-labelledby="figures-heading"
-      className="scroll-mt-24 border-b border-border bg-primary text-primary-foreground"
+      className="scroll-mt-24 border-b border-band-line bg-band text-band-foreground"
     >
-      <div className="container-page py-14 md:py-20">
-        <ChapterHead as="h2" number="01" tone="inverse" className="border-primary-foreground/25">
+      <div className="container-page py-16 md:py-20">
+        <ChapterHead as="h2" number="01" tone="inverse">
           <span id="figures-heading">The collection in figures</span>
         </ChapterHead>
 
-        <dl className="mt-10 grid grid-cols-2 gap-y-10 md:mt-12 md:grid-cols-4 md:gap-y-0">
+        <dl className="mt-10 grid grid-cols-2 gap-x-8 gap-y-8 md:mt-12 md:grid-cols-4 md:gap-x-0 md:gap-y-0">
           {rows.map((row, index) => (
             <div
               key={row.label}
-              className={
-                index > 0
-                  ? "border-t border-primary-foreground/15 pt-8 md:border-t-0 md:border-l md:pt-0 md:pl-8"
-                  : undefined
-              }
+              className={cn(
+                index > 0 &&
+                  "border-t border-band-line pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-8",
+              )}
             >
-              <dt className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-primary-foreground/70">
-                {row.label}
-              </dt>
-              <dd className="mt-2 font-display text-[clamp(2.5rem,5vw,4rem)] font-semibold leading-none tracking-[-0.02em] tabular-nums">
+              <dt className="text-small text-band-muted">{row.label}</dt>
+              <dd className="mt-2 font-display text-[clamp(2.5rem,5vw,4rem)] font-medium leading-none tracking-[-0.02em] tabular-nums">
                 {row.figure}
               </dd>
-              <p className="mt-2.5 text-small text-primary-foreground/70">{row.note}</p>
+              <p className="mt-2.5 max-w-[24ch] text-small text-band-muted">
+                {row.note}
+              </p>
             </div>
           ))}
         </dl>
 
-        <p className="mt-12 border-t border-primary-foreground/15 pt-3.5 font-mono text-[11px] uppercase tracking-[0.12em] text-primary-foreground/60">
-          Figures read live from the circulation database ·{" "}
-          {new Date().getFullYear()}
+        <p className="mt-10 border-t border-band-line pt-4 text-small text-band-muted">
+          Figures read live from the circulation database.
         </p>
       </div>
     </section>
