@@ -879,6 +879,488 @@
 }
 
 /* ==========================================================================
+   Auth welcome loader — "The turning shelf"
+   ==========================================================================
+   Shown by `AuthPendingOverlay` between accepted credentials and the
+   destination route rendering. Adapted from MotionSites' Shelf Hero reference:
+   a row of clothbound spines breathes while the middle book turns out of the
+   shelf to show its stamped cover, captions rise through masks, and an
+   indeterminate hairline carries the wait (no invented percentage).
+
+   Athenaeum adaptation: band tokens in both themes, terracotta accent cover,
+   zero images/WebGL. The curtain paints in one opaque frame; every animation
+   is an enhancement over a finished resting composition, so reduced motion
+   still shows the turned cover, copy and a static accent rule.
+   ========================================================================== */
+
+.auth-loader {
+  --cover-w: 104px;
+  --book-h: 144px;
+  --spine-w: 24px;
+  --shelf-gap: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 30rem;
+  text-align: center;
+}
+
+@media (min-width: 640px) {
+  .auth-loader {
+    --cover-w: clamp(124px, 11vw, 148px);
+    --book-h: clamp(172px, 15.2vw, 204px);
+    --spine-w: clamp(28px, 2.5vw, 34px);
+    --shelf-gap: clamp(12px, 1.1vw, 15px);
+  }
+}
+
+.auth-shelf {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.auth-shelf__row {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--shelf-gap);
+  height: var(--book-h);
+  perspective: calc(var(--cover-w) * 9);
+  perspective-origin: 50% 44%;
+  transform-style: preserve-3d;
+}
+
+.auth-shelf__slot {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--slot-w);
+  height: var(--slot-h);
+  transform-style: preserve-3d;
+}
+
+.auth-shelf__slot:nth-child(1) {
+  --slot-w: calc(var(--spine-w) * 0.74);
+  --slot-h: calc(var(--book-h) * 0.72);
+  --spine-delay: -0.3s;
+  --spine-bob: 2px;
+}
+
+.auth-shelf__slot:nth-child(2) {
+  --slot-w: calc(var(--spine-w) * 0.9);
+  --slot-h: calc(var(--book-h) * 0.88);
+  --spine-delay: -1.2s;
+  --spine-bob: 4px;
+}
+
+.auth-shelf__slot:nth-child(3) {
+  --slot-w: var(--spine-w);
+  --slot-h: var(--book-h);
+  z-index: 2;
+}
+
+.auth-shelf__slot:nth-child(4) {
+  --slot-w: calc(var(--spine-w) * 0.86);
+  --slot-h: calc(var(--book-h) * 0.84);
+  --spine-delay: -2.1s;
+  --spine-bob: 3px;
+}
+
+.auth-shelf__slot:nth-child(5) {
+  --slot-w: calc(var(--spine-w) * 0.72);
+  --slot-h: calc(var(--book-h) * 0.66);
+  --spine-delay: -2.9s;
+  --spine-bob: 2px;
+}
+
+/* Closed spines. Every tone is mixed from band + accent tokens so light and
+   dark themes stay inside one cloth family. */
+.auth-shelf__spine {
+  --spine-base: color-mix(in oklab, var(--band) 82%, var(--accent-foreground));
+  --spine-ink: color-mix(in oklab, var(--band-foreground) 70%, var(--band));
+  --spine-label-bg: color-mix(in oklab, var(--band-foreground) 86%, var(--band));
+  --spine-label-ink: color-mix(in oklab, var(--band) 88%, var(--accent-foreground));
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--spine-base) 58%, var(--accent-foreground)) 0%,
+    var(--spine-base) 18%,
+    color-mix(in oklab, var(--spine-base) 84%, var(--band-foreground)) 44%,
+    var(--spine-base) 76%,
+    color-mix(in oklab, var(--spine-base) 62%, var(--accent-foreground)) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--band-foreground) 18%, transparent),
+    0 10px 16px -12px color-mix(in oklab, var(--accent-foreground) 70%, transparent);
+  transform-origin: 50% 100%;
+  animation: auth-spine-bob 3.8s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  animation-delay: var(--spine-delay, 0s);
+  will-change: transform;
+}
+
+.auth-shelf__spine--moss {
+  --spine-base: color-mix(in oklab, var(--band) 66%, var(--band-foreground));
+  --spine-ink: color-mix(in oklab, var(--band-foreground) 80%, var(--band));
+}
+
+.auth-shelf__spine--vellum {
+  --spine-base: color-mix(in oklab, var(--band-foreground) 82%, var(--band));
+  --spine-ink: color-mix(in oklab, var(--band) 86%, var(--accent-foreground));
+  --spine-label-bg: color-mix(in oklab, var(--band) 90%, var(--accent-foreground));
+  --spine-label-ink: color-mix(in oklab, var(--band-foreground) 88%, var(--band));
+}
+
+.auth-shelf__spine::before {
+  content: "";
+  position: absolute;
+  inset: 7% 0;
+  border-top: 1px solid color-mix(in oklab, var(--spine-ink) 34%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--spine-ink) 26%, transparent);
+  pointer-events: none;
+}
+
+.auth-shelf__spine::after {
+  content: "";
+  position: absolute;
+  bottom: 10%;
+  left: 50%;
+  width: 32%;
+  height: 2px;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: var(--spine-ink);
+  opacity: 0.5;
+}
+
+.auth-shelf__spine-label {
+  position: absolute;
+  top: 14%;
+  left: 50%;
+  display: block;
+  width: 58%;
+  height: 23%;
+  transform: translateX(-50%);
+  border-radius: 1px;
+  background: var(--spine-label-bg);
+  color: var(--spine-label-ink);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent-foreground) 18%, transparent);
+}
+
+.auth-shelf__spine-label::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 20%;
+  right: 20%;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.7;
+}
+
+@keyframes auth-spine-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(calc(var(--spine-bob, 3px) * -1));
+  }
+}
+
+/* --- The turning book ----------------------------------------------------- */
+
+.auth-shelf__turn {
+  --spine-label-bg: color-mix(in oklab, var(--band-foreground) 88%, var(--accent));
+  --spine-label-ink: var(--accent-foreground);
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform-origin: 50% 58%;
+  /* Resting state is the turned-out cover; the animation starts spine-out. */
+  transform: translate3d(0, -7px, 30px) rotateZ(-3.5deg) rotateX(2.5deg) rotateY(-80deg);
+  animation: auth-book-turn 1150ms cubic-bezier(0.16, 1, 0.3, 1) 100ms both;
+  will-change: transform;
+}
+
+.auth-shelf__spine-face {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--accent) 58%, var(--accent-foreground)) 0%,
+    var(--accent) 20%,
+    color-mix(in oklab, var(--accent) 84%, var(--band-foreground)) 46%,
+    var(--accent) 78%,
+    color-mix(in oklab, var(--accent) 60%, var(--accent-foreground)) 100%
+  );
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--band-foreground) 20%, transparent);
+  backface-visibility: hidden;
+  transform: translateZ(calc(var(--cover-w) / 2));
+}
+
+.auth-shelf__spine-face::before {
+  content: "";
+  position: absolute;
+  inset: 7% 0;
+  border-top: 1px solid color-mix(in oklab, var(--accent-foreground) 40%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--accent-foreground) 32%, transparent);
+}
+
+.auth-shelf__spine-face::after {
+  content: "";
+  position: absolute;
+  bottom: 10%;
+  left: 50%;
+  width: 32%;
+  height: 2px;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: var(--accent-foreground);
+  opacity: 0.45;
+}
+
+.auth-shelf__cover-face {
+  position: absolute;
+  top: 0;
+  left: calc(50% - var(--cover-w) / 2);
+  display: block;
+  width: var(--cover-w);
+  height: 100%;
+  overflow: hidden;
+  border-radius: 2px 7px 7px 2px;
+  background:
+    radial-gradient(
+      120% 90% at 28% 8%,
+      color-mix(in oklab, var(--accent) 80%, var(--band-foreground)) 0%,
+      transparent 54%
+    ),
+    linear-gradient(
+      155deg,
+      var(--accent) 0%,
+      color-mix(in oklab, var(--accent) 78%, var(--accent-foreground)) 100%
+    );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--band-foreground) 18%, transparent),
+    0 34px 54px -24px color-mix(in oklab, var(--accent-foreground) 78%, transparent),
+    0 10px 20px -12px color-mix(in oklab, var(--accent-foreground) 55%, transparent);
+  backface-visibility: hidden;
+  transform: rotateY(90deg) translateZ(calc(var(--spine-w) / 2));
+}
+
+/* Cloth hinge at the spine edge + the double-ruled stamp frame. */
+.auth-shelf__cover-face::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 7%;
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--accent-foreground) 46%, transparent),
+    color-mix(in oklab, var(--accent-foreground) 12%, transparent) 55%,
+    transparent
+  );
+}
+
+.auth-shelf__cover-face::after {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border: 1px solid color-mix(in oklab, var(--accent-foreground) 46%, transparent);
+  border-radius: 1px 4px 4px 1px;
+  box-shadow:
+    inset 0 0 0 2px color-mix(in oklab, var(--accent) 72%, transparent),
+    inset 0 0 0 3px color-mix(in oklab, var(--accent-foreground) 22%, transparent);
+  pointer-events: none;
+}
+
+.auth-shelf__cover-inner {
+  position: absolute;
+  inset: 18% 13% 16%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 11%;
+  color: color-mix(in oklab, var(--accent-foreground) 86%, transparent);
+}
+
+.auth-shelf__cover-ornament {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.auth-shelf__cover-seal {
+  display: grid;
+  place-items: center;
+  width: calc(var(--cover-w) * 0.42);
+  aspect-ratio: 1;
+  border: 1px solid currentColor;
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 3px color-mix(in oklab, var(--accent) 72%, transparent);
+}
+
+.auth-shelf__cover-glyph {
+  width: 42%;
+  height: auto;
+}
+
+.auth-shelf__cover-rule {
+  display: block;
+  width: 28%;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.8;
+}
+
+@keyframes auth-book-turn {
+  0% {
+    transform: translate3d(0, 0, 0) rotateZ(0deg) rotateX(0deg) rotateY(2deg);
+  }
+  62% {
+    transform: translate3d(0, -10px, 38px) rotateZ(-4.4deg) rotateX(3.4deg) rotateY(-87deg);
+  }
+  100% {
+    transform: translate3d(0, -7px, 30px) rotateZ(-3.5deg) rotateX(2.5deg) rotateY(-80deg);
+  }
+}
+
+.auth-shelf__ledge {
+  position: relative;
+  display: block;
+  width: clamp(196px, 58vw, 304px);
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--band-line) 16%,
+    color-mix(in oklab, var(--band-foreground) 34%, transparent) 50%,
+    var(--band-line) 84%,
+    transparent 100%
+  );
+}
+
+.auth-shelf__ledge::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  right: 8%;
+  left: 8%;
+  height: 14px;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--accent-foreground) 18%, transparent),
+    transparent
+  );
+  filter: blur(4px);
+  pointer-events: none;
+}
+
+/* --- Masked caption + indeterminate hairline ------------------------------ */
+
+.auth-loader__copy {
+  margin-top: 2.25rem;
+}
+
+@media (min-width: 640px) {
+  .auth-loader__copy {
+    margin-top: 2.75rem;
+  }
+}
+
+.auth-loader__mask {
+  overflow: hidden;
+  padding: 0.08em 0.12em 0.16em;
+  margin: -0.08em -0.12em -0.16em;
+}
+
+.auth-loader__line {
+  animation: auth-line-rise 720ms cubic-bezier(0.22, 1, 0.36, 1) 220ms both;
+}
+
+.auth-loader__line--late {
+  animation-delay: 320ms;
+}
+
+@keyframes auth-line-rise {
+  from {
+    transform: translateY(112%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.auth-loader__progress {
+  position: relative;
+  display: block;
+  width: 9rem;
+  height: 2px;
+  margin-top: 2rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--band-line);
+}
+
+@media (min-width: 640px) {
+  .auth-loader__progress {
+    width: 11rem;
+    margin-top: 2.25rem;
+  }
+}
+
+.auth-loader__sweep {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  border-radius: inherit;
+  background: var(--accent);
+  animation: auth-progress-sweep 1.9s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes auth-progress-sweep {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(280%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-shelf__spine,
+  .auth-shelf__turn,
+  .auth-loader__line,
+  .auth-loader__sweep {
+    animation: none !important;
+    will-change: auto;
+  }
+
+  .auth-loader__sweep {
+    inset: 0;
+    width: 36%;
+    margin-inline: auto;
+    transform: none;
+  }
+}
+
+/* ==========================================================================
    Utilities
    ========================================================================== */
 

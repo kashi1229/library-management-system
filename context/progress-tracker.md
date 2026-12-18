@@ -11,9 +11,16 @@ Update this file after every meaningful implementation change.
   **Landing pass — Folio/Bookshop shelf rebuild — complete and verified** (uncommitted at
   time of writing; see the section below).
   **Catalog pass — Shelf Hero / Vasari VHS rebuild — complete and verified** (see the
-  section below). Unit 21 remains.
+  section below). **Auth welcome loader — "The turning shelf" rebuild — complete and verified**
+  (see the section below). Unit 21 remains.
 
 ## Current Goal
+- **Auth welcome loader rebuild is complete and verified** — `auth-pending-overlay.tsx` rebuilt
+  around MotionSites' Shelf Hero reference as a deep-forest turning-shelf curtain (CSS 3D spines +
+  turning terracotta cover, masked caption lines, indeterminate accent hairline; no `motion/react`,
+  no images). Browser-verified across login (light/dark/360/768/reduced motion), slow-route,
+  normal fast login and register → `/dashboard`. Details in the "Auth welcome loader pass — 'The
+  turning shelf'" section below.
 - **Catalog pass is complete and verified** — `/catalog` rebuilt around the Shelf Hero
   reference: CSS 3D book cards with pointer tilt, quick-look dialog, deep-forest colophon
   band, compact filter rail / mobile sheet, full CDP verification (0 console errors, lint +
@@ -308,6 +315,75 @@ own "Parchment & Ink" tokens, type, live data and all Unit 09 catalog behavior.
   `verify-*.png` interaction captures) under
   `C:\Users\shumail\AppData\Local\Temp\opencode\catalog-pass\`.
 - `.env.local` untouched. Unslop attribution carried forward: **unslop by @heydamir** (CC BY 4.0).
+
+## Auth welcome loader pass — "The turning shelf" (`/login`, `/register`)
+
+Applied the `motionsites-web-builder` skill to `src/components/features/auth/auth-pending-overlay.tsx`.
+MotionSites MCP was not connected in this session, so the reference was chosen from the skill's
+`examples/INDEX.md`.
+
+#### Reference
+- **Chosen: Shelf Hero** (`examples/vasari-vhs-hero.md`, source
+  `https://motionsites.ai/?prompt=vasari-vhs-hero`) — a tactile row of clothbound spines where the
+  active book turns out in 3D to show its cover. Adapted to Athenaeum's band tokens: terracotta accent
+  cover with a stamped double-ruled frame and library glyph seal, deep-forest `.grain` curtain, inverse
+  `Logo`, hairline board frame, masked Fraunces caption rises and an indeterminate accent hairline (no
+  invented percentage, no music/click controls, no images or WebGL).
+
+#### What changed
+- **`auth-pending-overlay.tsx` (rewritten, CSS-only motion):** removed the old blurred white
+  `Spinner` modal and `motion/react` + `useMotionVariants` imports. `AuthPendingOverlay` keeps the
+  160ms `SHOW_AFTER_MS` mount delay so fast navigations never flash the curtain; it renders a
+  decorative `aria-hidden="true"` full-viewport overlay with a deep-forest `.grain` curtain, `inset-3
+  sm:inset-6` hairline board frame, inverse `Logo` header, centered `.auth-loader` (five-slot 3D shelf,
+  masked `title`/`description` lines, indeterminate hairline) and a footer tagline hidden below `sm`
+  so the mobile success toast cannot overlap it. `ShelfSpine` renders the four closed books from slot
+  position alone (forest / moss / vellum tones mixed from band + accent tokens); an inline
+  `LibraryGlyph` crest sits on the turned cover. No percentage text and no new live region — the form
+  keeps the single `role="status"` polite region for both pending phases.
+- **`globals.css` — "Auth welcome loader — 'The turning shelf'" section (before Utilities):**
+  `.auth-loader*` / `.auth-shelf*` markup + keyframes `auth-spine-bob` (staggered wave, offsets
+  -0.3s/-1.2s/-2.1s/-2.9s), `auth-book-turn` (spine → turned-out cover over 1.15s), `auth-line-rise`
+  (masked caption lines) and `auth-progress-sweep` (indeterminate hairline). Base resting state is the
+  finished composition; explicit `@media (prefers-reduced-motion: reduce)` override sets
+  `animation: none !important`, `will-change: auto` and centers the static accent rule. All colors via
+  theme tokens (`bg-band`, `text-band-foreground`, `text-band-muted`, `border-band-line`, `accent`),
+  so light and dark both stay in the band family.
+- **Untouched by design:** `login-form.tsx`, `register-form.tsx` (they already gate the overlay on
+  `isNavigating` and own the live region), `auth-submit-button.tsx` (still uses `Loader2` while the
+  request is in flight), `.env.local`.
+
+#### Verification
+- `npm run lint` exit 0 · `npm test` 29/29 (7 suites) · `npm run build` exit 0 (compiled 9.3s,
+  TypeScript 12.7s, 46/46 static pages).
+- Headless Chrome CDP harnesses (`%LOCALAPPDATA%\Temp\opencode\loader-pass\verify-shelf.mjs` and
+  `verify-shelf-2.mjs`; temp only, not committed), `ERRORS []` on every run:
+  - **Login with delayed route:** overlay paints at `bg-band` `rgb(31,61,54)` light / `rgb(26,52,46)`
+    dark; title contrast 11.05 (light) / 11.44 (dark), description + footer 7.68 / 7.54; exactly 1
+    `[role="status"]` region, live text "Signed in. Opening your library."; overlay
+    `aria-hidden="true"`; spines animate `auth-spine-bob` at -0.3/-1.2/-2.1/-2.9s, book turns
+    (`auth-book-turn`, settled `matrix3d`), title rises (`auth-line-rise`, final translateY 0), sweep
+    runs (`auth-progress-sweep`).
+  - **Desktop 1440×900 light + dark:** fills exact viewport, no horizontal overflow; lands `/staff`
+    with overlay unmounted.
+  - **Mobile 360×780:** row/cover/title rects fit inside viewport, footer `display: none`, no
+    horizontal overflow; lands `/staff`. **Tablet 768×1024:** footer visible, no overflow; lands
+    `/staff`.
+  - **Reduced motion (1440×900):** all four animations `none`, title at full opacity, turned cover
+    still at final pose, normal sweep replaced by a centered static 36% accent rule; lands `/staff`.
+  - **Normal un-delayed login (warmed):** overlay mounts once / unmounts once (visible ~1.56s) and
+    lands `/staff`; **slow login:** mounts once / unmounts once, lands `/staff` (5.5s total).
+  - **Register (new unique `qa.loader.*@athenaeum.edu`):** overlay copy "Account created" / "Opening
+    your library…", live text "Account created. Opening your library.", 1 status region,
+    `aria-hidden="true"`, exact 1440×900, no overflow, lands `/dashboard`; mounts once / unmounts once.
+  - Screenshots reviewed (light/dark desktop, 360, 768, reduced motion, register) under
+    `%LOCALAPPDATA%\Temp\opencode\loader-shelf\`. Dev-only Next "Rendering…" badge and success toast
+    appear in dev shots at the bottom corners; the overlay footer is hidden below `sm` so the toast
+    cannot cover its copy.
+- QA cleanup: three local `qa.loader.*@athenaeum.edu` accounts created by the harnesses deleted from
+  the local Mongo `users` collection via a temp script (deleted afterwards). `.env.local` untouched.
+- Screenshots show the deepened overlay works in both themes; further visual tuning was not needed
+  after reviewing all widths.
 
 ## Hotfix — Cloudinary signed uploads returned 401 `Invalid Signature`
 

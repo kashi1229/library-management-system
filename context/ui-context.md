@@ -94,6 +94,23 @@ Scale: Hero `clamp(2.5rem, 6vw, 4.5rem)`; H1 `2.25rem`; H2 `1.75rem`; H3 `1.25re
   motion collapses the entrance and removes book transitions. Cards keep the stretched-link
   target with an inset `focus-visible` ring on the link itself; heart and quick-look sit on
   their own z-layer above it.
+- **Auth welcome loader — "The turning shelf" (`auth-pending-overlay.tsx`, `globals.css`):** the
+  curtain between accepted credentials and the destination route rendering (login → `/staff`,
+  register → `/dashboard`; gated on the form's `isNavigating` window, and internally held for a
+  160ms `SHOW_AFTER_MS` mount floor so a fast navigation never flashes it). **Decorative**
+  (`aria-hidden="true"`): the form keeps the single polite `role="status"` region for both phases
+  ("Signing in." → "Signed in. Opening your library." / "Creating your account." → "Account created.
+  Opening your library."). Visual: full-viewport deep-forest `bg-band` `.grain` curtain, hairline
+  board frame (`border-band-line`), inverse `Logo`, centered five-slot CSS 3D shelf — four closed
+  spines breathe in a staggered wave (`auth-spine-bob`), the middle book turns out from spine to
+  terracotta accent cover (`auth-book-turn`) with a stamped double-ruled frame, seal ring and library
+  glyph — masked Fraunces caption lines rise (`auth-line-rise`) over `text-band-muted` copy, followed
+  by an indeterminate accent hairline (`auth-progress-sweep`; no invented percentage). All motion is
+  CSS keyframes in `globals.css` (no `motion/react` import, no images/WebGL); the base resting state
+  is the finished composition and `prefers-reduced-motion` sets `animation: none`, `will-change: auto`
+  and centers the static accent rule. The success-toast-safe footer tagline ("Cataloguing ·
+  Circulation · Reservations · Reports") hides below `sm` so the mobile toast cannot cover it.
+  Contrast on band: 11.05 title / 7.68 muted (light), 11.44 / 7.54 (dark).
 - Animation library is **`motion`** (the current name of framer-motion, v12+); import from `motion/react`, never `framer-motion`.
 - `prefers-reduced-motion`: disable transforms/drift; keep opacity fades ≤150ms.
 - Never animate more than 2 things competing for attention at once.
@@ -131,7 +148,7 @@ Scale: Hero `clamp(2.5rem, 6vw, 4.5rem)`; H1 `2.25rem`; H2 `1.75rem`; H3 `1.25re
 - **Marketing/public:** sticky translucent pill navbar (logo left, min 44px link; pill nav links; theme toggle; Sign in / Join pills or avatar menu; rounded 44px mobile menu). Landing sections use rounded cards, hairline grids, giant serif numerals and pill CTAs; the figures band, membership band and footer are deep-forest `.grain` bands with band tokens. The footer carries the inverse `Logo`, three nav columns (44px links), and a clipped giant ghost wordmark. The hero `h1` is the live `libraryName`; `loading.tsx` mirrors the hero layout.
 - **App shell (member + staff):** left **Sidebar** 264px on ≥1024px (collapsible to 72px icon rail with tooltip labels); **Topbar** with page title/breadcrumb, global search (staff: books/members), notification bell, theme toggle, avatar menu. Under 1024px: sidebar becomes a **Sheet drawer** opened by a hamburger; member area additionally has a **bottom tab bar** (Home, Catalog, Loans, Wishlist, Profile) under 768px.
 - **Page structure:** `PageHeader` (serif H1, muted description, right-aligned primary action) → content in `max-w-7xl` container with `space-y-8`.
-- **Auth pages:** two panels ≥1024px (left: form; right: parchment panel with large serif quote and softly drifting book spines illustration built from CSS shapes). Mobile: form only with small logo.
+- **Auth pages:** two panels ≥1024px (left: form; right: parchment panel with large serif quote and softly drifting book spines illustration built from CSS shapes). Mobile: form only with small logo. Both forms render `AuthPendingOverlay` ("Welcome in" / "Account created", "Opening your library…") on `isNavigating`; its copy lives in the form, not the curtain (see Motion Language → Auth welcome loader).
 - **Catalog:** dedicated hero masthead above a two-column page: sticky compact filter card on desktop (781px at 900px viewport, axes numbered 01–03, no duplicate reset — the toolbar's "Clear all" is the single desktop reset) and a bottom Sheet on mobile ("Refine the shelf", "Show N results" footer). Toolbar: result count `aria-live`, grid/list toggle, public-only sort, active-filter chips. Phones use a deliberate two-row toolbar (count line, then Filters left / layout toggle + sort right) so the widest state fits 360px; from `sm` up it is one row (176px sort on desktop). Grid: 2 cols (mobile) → 3 → 4 (`xl`) → 5 (`2xl`); list view is a row layout persisted in localStorage. Cards are 3D books on a plinth with quick-look dialog and compact availability pill (`N/M available`). Live figures band (`.grain`, deep forest) closes the page.
 - **Book detail:** two-column (cover sticky left, info right) ≥768px; stacked on mobile; action bar becomes sticky bottom bar on mobile.
 - **Forms:** single column on mobile, two columns on `md+`; **long forms get a `fixed` action footer** with
