@@ -107,7 +107,7 @@ export function PublicNav({
       <div className="container-page flex h-16 items-center gap-4">
         <Link
           href={ROUTES.landing}
-          className="shrink-0 rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/45 focus-visible:outline-none"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/45 focus-visible:outline-none"
         >
           <Logo name={libraryName} />
           <span className="sr-only">{libraryName} home</span>
@@ -120,7 +120,7 @@ export function PublicNav({
               href={link.href}
               aria-current={pathname.startsWith(link.href) ? "page" : undefined}
               className={cn(
-                "rounded-md px-3 py-2 text-small transition-colors hover:bg-muted",
+                "rounded-full px-3 py-2 text-small transition-colors hover:bg-muted",
                 "focus-visible:ring-[3px] focus-visible:ring-ring/45 focus-visible:outline-none",
                 pathname.startsWith(link.href)
                   ? "font-medium text-foreground underline decoration-accent decoration-2 underline-offset-[6px]"
@@ -152,10 +152,15 @@ export function PublicNav({
             </Link>
           ) : (
             <>
-              <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+              <Button
+                asChild
+                variant="ghost"
+                size="sm"
+                className="hidden rounded-full sm:inline-flex"
+              >
                 <Link href={ROUTES.login}>Sign in</Link>
               </Button>
-              <Button asChild size="sm" className="hidden sm:inline-flex">
+              <Button asChild size="sm" className="hidden rounded-full sm:inline-flex">
                 <Link href={ROUTES.register}>Join</Link>
               </Button>
             </>
@@ -163,8 +168,8 @@ export function PublicNav({
 
           <Button
             variant="ghost"
-            size="icon-sm"
-            className="md:hidden"
+            size="icon"
+            className="rounded-full md:hidden"
             aria-expanded={open}
             aria-controls="public-mobile-nav"
             aria-label={open ? "Close menu" : "Open menu"}
@@ -190,7 +195,7 @@ export function PublicNav({
                 onClick={closeOnNavigate}
                 aria-current={pathname.startsWith(link.href) ? "page" : undefined}
                 className={cn(
-                  "flex min-h-11 items-center rounded-md px-3 text-body transition-colors hover:bg-muted",
+                  "flex min-h-11 items-center rounded-full px-3 text-body transition-colors hover:bg-muted",
                   pathname.startsWith(link.href)
                     ? "font-medium text-foreground"
                     : "text-muted-foreground",
@@ -201,12 +206,12 @@ export function PublicNav({
             ))}
             {!user ? (
               <div className="mt-2 flex gap-2 border-t border-border pt-3 pb-1">
-                <Button asChild variant="outline" className="flex-1">
+                <Button asChild variant="outline" className="flex-1 rounded-full">
                   <Link href={ROUTES.login} onClick={closeOnNavigate}>
                     Sign in
                   </Link>
                 </Button>
-                <Button asChild className="flex-1">
+                <Button asChild className="flex-1 rounded-full">
                   <Link href={ROUTES.register} onClick={closeOnNavigate}>
                     Join
                   </Link>

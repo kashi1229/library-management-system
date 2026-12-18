@@ -94,9 +94,9 @@ export function HeroSearch({ className }: { className?: string }) {
         role="search"
         onSubmit={onSubmit}
         className={cn(
-          "relative flex w-full items-center gap-2 rounded-lg border bg-surface p-1 transition-[border-color,box-shadow] duration-150",
+          "relative flex w-full items-center gap-1.5 rounded-full border bg-surface p-1.5 ps-2 shadow-soft transition-[border-color,box-shadow] duration-200",
           listOpen || focused
-            ? "border-ring/60 ring-2 ring-ring/15"
+            ? "border-ring/60 ring-4 ring-ring/10"
             : "border-border hover:border-foreground/20",
         )}
       >
@@ -131,21 +131,21 @@ export function HeroSearch({ className }: { className?: string }) {
             onChange={(event) => setTerm(event.target.value)}
             onKeyDown={combobox.onKeyDown}
             placeholder="Search books"
-            className="h-12 w-full rounded-md border border-transparent bg-transparent ps-11 pe-10 text-body text-foreground placeholder:text-muted-foreground focus-visible:outline-none"
+            className="h-11 w-full rounded-full border border-transparent bg-transparent ps-10 pe-10 text-body text-foreground placeholder:text-muted-foreground focus-visible:outline-none"
           />
 
-          <div className="absolute end-3 top-1/2 flex -translate-y-1/2 items-center">
+          <div className="absolute end-2.5 top-1/2 flex -translate-y-1/2 items-center">
             {combobox.loading ? (
               <Loader2
                 aria-hidden="true"
-                className="size-4 animate-spin text-muted-foreground"
+                className="size-4 animate-spin text-muted-foreground motion-reduce:animate-none"
               />
             ) : term.length > 0 ? (
               <button
                 type="button"
                 onClick={() => setTerm("")}
                 aria-label="Clear search"
-                className="grid size-7 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
+                className="relative grid size-7 place-items-center rounded-full text-muted-foreground transition-colors after:absolute after:-inset-2 after:content-[''] hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
               >
                 <X aria-hidden="true" className="size-3.5" />
               </button>
@@ -153,14 +153,18 @@ export function HeroSearch({ className }: { className?: string }) {
           </div>
         </div>
 
-        <Button type="submit" size="lg" className="shrink-0">
+        <Button
+          type="submit"
+          size="lg"
+          className="h-11 shrink-0 rounded-full px-5"
+        >
           Search
         </Button>
       </form>
 
       {/* Combobox suggestions */}
       {listOpen ? (
-        <div className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lift animate-in fade-in-0 duration-150">
+        <div className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-2xl border border-border bg-popover p-2 text-popover-foreground shadow-lift animate-in fade-in-0 duration-150">
           <ul
             id={listId}
             role="listbox"
@@ -183,7 +187,7 @@ export function HeroSearch({ className }: { className?: string }) {
                     }}
                     onMouseEnter={() => combobox.setHighlighted(index)}
                     className={cn(
-                      "flex w-full items-center gap-3 rounded-md p-2 text-start transition-colors",
+                      "flex w-full items-center gap-3 rounded-xl p-2.5 text-start transition-colors",
                       isHighlighted ? "bg-muted" : "hover:bg-muted/60",
                     )}
                   >
@@ -235,7 +239,7 @@ export function HeroSearch({ className }: { className?: string }) {
             })}
           </ul>
 
-          <div className="mt-1 border-t border-border pt-1">
+          <div className="mt-1.5 border-t border-border pt-1.5">
             <button
               type="button"
               onMouseDown={(event) => {
@@ -244,7 +248,7 @@ export function HeroSearch({ className }: { className?: string }) {
                   `/catalog?${new URLSearchParams({ q: term.trim() }).toString()}`,
                 );
               }}
-              className="flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-small font-medium text-accent-ink transition-colors hover:bg-muted"
+              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-small font-medium text-accent-ink transition-colors hover:bg-muted"
             >
               <span className="truncate">
                 Search the catalog for “{term.trim()}”

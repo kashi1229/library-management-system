@@ -80,6 +80,13 @@ Scale: Hero `clamp(2.5rem, 6vw, 4.5rem)`; H1 `2.25rem`; H2 `1.75rem`; H3 `1.25re
   throttled); a CSS animation paints at first paint. The values inside the keyframe are the
   `motionTokens` slow/smooth/md/stagger numbers spelled out — a CSS rule cannot import a token, so the
   two files must be updated together if a token is retuned. **Lists:** stagger children 40ms. **Cards:** hover lifts 2px + shadow-lift. **Buttons:** press scales to 0.98. **Dialogs/Sheets:** scale-in 0.97→1 / slide from edge. **Counters:** KPI numbers count up once on view. **Heart (wishlist):** spring pop + fill. **Bell:** subtle shake on new notification. **Skeletons:** soft shimmer. **Landing (Unit 23):** the only motion is the CSS hero entrance, the carousel's native scrolling, and two rAF-driven utilities (progress bar, back-to-top) — **no framer-motion on the landing**; the figures band and counters are static by design.
+- **Landing pass — Folio/Bookshop shelf (current):** still **no `motion/react` import on the landing**; all landing motion is CSS + rAF:
+  - **Hero shelf:** `.hero-shelf` / `.hero-book-slot` / `.hero-book` 3D books (CSS faces: cover + fore-edge page block), diagonal `--i` stagger; `hero-shelf.tsx` runs a per-frame pointer spring wave (four substeps, cached page coordinates, writes `--lift`/`--tilt` directly to the slot, no React render per frame). Touch pointers and `prefers-reduced-motion` never start the loop. `.hero-book` uses the `book-rise` keyframe for entry.
+  - **Deferred reveals:** `scroll-reveal.tsx` adds `.reveal-armed` only after the first scroll (or immediately on restored/deep-linked mid-page loads), then IntersectionObserver adds `.reveal-in`; delays via `.reveal-d1/d2/d3`. Nothing is hidden in SSR or full-page snapshots.
+  - **Epigraph:** `epigraph.tsx` scroll-links word opacity through `--word-o` (min 0.24→1); words stay at 1 while the quote is below the initial viewport; reduced motion skips the effect and CSS pins opacity to 1.
+  - **Hero entrance:** `.hero-rise` stagger unchanged. **Grain:** `.grain` noise overlay (`::before`, isolated) on the hero, forest band, membership band and footer.
+  - **Reduced motion:** global override caps transitions to `opacity, background-color, color, border-color` (so book transform transitions are neutralized) and removes `book-rise`; the progress bar is not rendered.
+  - **Touch targets:** every landing/nav/footer interactive is ≥44px effective; icon-sized controls (search clear, inline links, running-head anchors) use pseudo-element hit areas rather than changing layout boxes. Mobile menu toggle is `size="icon"`.
 - Animation library is **`motion`** (the current name of framer-motion, v12+); import from `motion/react`, never `framer-motion`.
 - `prefers-reduced-motion`: disable transforms/drift; keep opacity fades ≤150ms.
 - Never animate more than 2 things competing for attention at once.
@@ -114,7 +121,7 @@ Scale: Hero `clamp(2.5rem, 6vw, 4.5rem)`; H1 `2.25rem`; H2 `1.75rem`; H3 `1.25re
 - **Tabs:** list track is `h-12` so triggers stay ≥40px.
 
 ## Layout Patterns
-- **Marketing/public:** sticky translucent navbar (logo left; Catalog, About links; theme toggle; Sign in / Get started or avatar menu). Footer with 3 columns.
+- **Marketing/public:** sticky translucent pill navbar (logo left, min 44px link; pill nav links; theme toggle; Sign in / Join pills or avatar menu; rounded 44px mobile menu). Landing sections use rounded cards, hairline grids, giant serif numerals and pill CTAs; the figures band, membership band and footer are deep-forest `.grain` bands with band tokens. The footer carries the inverse `Logo`, three nav columns (44px links), and a clipped giant ghost wordmark. The hero `h1` is the live `libraryName`; `loading.tsx` mirrors the hero layout.
 - **App shell (member + staff):** left **Sidebar** 264px on ≥1024px (collapsible to 72px icon rail with tooltip labels); **Topbar** with page title/breadcrumb, global search (staff: books/members), notification bell, theme toggle, avatar menu. Under 1024px: sidebar becomes a **Sheet drawer** opened by a hamburger; member area additionally has a **bottom tab bar** (Home, Catalog, Loans, Wishlist, Profile) under 768px.
 - **Page structure:** `PageHeader` (serif H1, muted description, right-aligned primary action) → content in `max-w-7xl` container with `space-y-8`.
 - **Auth pages:** two panels ≥1024px (left: form; right: parchment panel with large serif quote and softly drifting book spines illustration built from CSS shapes). Mobile: form only with small logo.

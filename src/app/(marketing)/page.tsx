@@ -11,6 +11,7 @@ import { Epigraph } from "@/components/features/marketing/epigraph";
 import { MembershipBand } from "@/components/features/marketing/membership-band";
 import { ScrollProgress } from "@/components/features/marketing/scroll-progress";
 import { BackToTop } from "@/components/features/marketing/back-to-top";
+import { ScrollReveal } from "@/components/features/marketing/scroll-reveal";
 import { toLandingPolicy } from "@/components/features/marketing/policy";
 import type { PublicStats } from "@/types";
 
@@ -63,8 +64,10 @@ export default async function LandingPage() {
   return (
     <>
       <ScrollProgress />
+      <ScrollReveal />
       <Hero
-        book={stats.newArrivals[0] ?? null}
+        libraryName={libraryName}
+        books={stats.newArrivals}
         figures={{ books: stats.books, copies: stats.copies, members: stats.members }}
       />
       <StatsBand

@@ -7,9 +7,16 @@ Update this file after every meaningful implementation change.
   Units 01–18 complete and verified (Unit 16 committed as WIP with one known defect, see below).
   Unit 19 (settings) shipped — see the settings hotfix sections above.
   **Unit 20 (landing rebuild + project-wide polish) complete and verified.**
-  **Unit 23 (landing "Front Matter" redesign) complete and verified.** Unit 21 remains.
+  **Unit 23 (landing "Front Matter" redesign) complete and verified.**
+  **Landing pass — Folio/Bookshop shelf rebuild — complete and verified** (uncommitted at
+  time of writing; see the section below). Unit 21 remains.
 
 ## Current Goal
+- **Landing Folio/Bookshop pass is complete and verified** — every landing section and
+  supporting layout component rebuilt around the chosen reference, checked in a real browser
+  (55/55 checks, 0 console/network errors, 29/29 unit tests, lint + build clean, cold-start
+  production check). Details and files are in the "Landing pass — Folio/Bookshop shelf"
+  section below.
 - **Unit 20 (Landing Polish & Verification) is complete.** SEO routes, skip link, page
   transitions, loading skeletons, lazy charts, styleguide removal, and a browser-verified
   image/a11y/perf pass — **31/31 browser checks**, `eslint`/`npm test`/`next build` clean,
@@ -131,6 +138,101 @@ The seeded "The Hobbit" cover was a mismatched jacket ("In the City"). Downloade
 - Focus ring confirmed via real mouse click (`border-ring/60 ring-2 ring-ring/15`); mobile 360 dropdown probe with poll-until-API wait: 3 options, listbox 314px inside 328px popover, title/status no overlap, no document overflow; screenshots reviewed for all widths and both themes.
 
 The unslop skill is CC BY 4.0 — credit: **unslop by @heydamir**.
+
+## Landing pass — Folio/Bookshop shelf rebuild (marketing page)
+
+Applied the `motionsites-web-builder` skill to the whole landing page and every landing
+component. MotionSites MCP was not connected in this session, so the reference was selected
+from the skill's `examples/INDEX.md`.
+
+#### Reference
+- **Chosen: Folio / Bookshop** — prompt `examples/folio-books-hero.md`, source
+  `https://motionsites.ai/?prompt=folio-books-hero`: a giant high-contrast serif wordmark over
+  a diagonal row of real hardcover books that rise in a smooth pointer wave.
+- **Kept as Athenaeum's own:** Parchment & Ink tokens and type (Fraunces normal + italic, Inter,
+  JetBrains Mono, cream paper, deep-forest band, terracotta accent, light + dark), all live
+  data (`getPublicStats()` / `getSettings()` / `libraryName` / `contactEmail` / policy),
+  real Cloudinary covers, and the existing section order and copy.
+- **Signature adaptation:** the giant `h1` is the dynamic `libraryName`; beneath it an italic
+  accent tagline locked to two deliberate lines ("The library," / "from catalog to return.");
+  the hero shelf is a diagonal row of real newest-accession covers built as CSS 3D books
+  (cover + fore-edge page block) with an accession slip that previews the hovered/focused book.
+  Pure CSS 3D + rAF — no Three.js and no `motion/react` import on the landing.
+
+#### What changed (by component)
+- **`hero.tsx` + `hero-shelf.tsx` (new client):** running head with page-contents anchors,
+  kicker pill, giant `libraryName` `h1` with sr-only tail, italic two-line tagline, sub,
+  `HeroSearch` (pill form, separated from the shelf), live counts + catalog link, and the 3D
+  shelf. The shelf has a pointer spring wave integrated per frame (four substeps, cached page
+  coords, direct `--lift`/`--tilt` writes on the slot, no React render per frame); touch and
+  reduced motion never start the loop. Responsive: 7 books at 1024px+, 6 at 768px, 5 below
+  640px, with a diagonal rise on desktop (tops 617→555 over 7 slots at 1440).
+- **`scroll-reveal.tsx` (new client):** deferred reveal arming — the observer only adds
+  `.reveal-armed` after the first scroll (or immediately when the page is restored/deep-linked
+  mid-page), then IntersectionObserver adds `.reveal-in`; nothing is hidden in SSR/full-page
+  snapshots and there is no JSX wrapper.
+- **`stats-band.tsx`:** deep-forest `.grain` band, clipped ghost `01`, hairline 2×2→4-col
+  figure grid, live policy figures in serif numerals, `data-reveal`.
+- **`shelf-index.tsx`:** larger typographic subject rows, color tab, arrow disc, pill CTA,
+  sticky left intro, reveals.
+- **`new-arrivals.tsx`:** rounded cards with plinth and cover lift, arrow discs, nav circles,
+  pill links, rAF-throttled scroll reads (progress bar + disabled states), reveals.
+- **`circulation-steps.tsx`:** split header with inline italic accent, policy pills in one row
+  on desktop, 3-column rounded ledger with giant serif numerals, label pills,
+  "Enforced rule" inset, reveals.
+- **`system-index.tsx`:** rounded 2×2 spec-sheet panel with Lucide tiles + index numerals,
+  sticky left intro, mono index, reveals.
+- **`epigraph.tsx` (client):** visible "Our working principle" caption, accent rule, 30 word
+  spans (the word "right" in italic accent); rAF scroll-linked `--word-o` opacity, min 0.24→1
+  as the quote travels the viewport; words stay fully opaque while the quote is below the
+  initial viewport; reduced motion skips the effect and CSS pins opacity to 1.
+- **`membership-band.tsx`:** grain accent-soft band with soft blob, pill "Membership", huge
+  "Join the *library.*" heading, copy/colophon left, surface card with policy benefits, pill
+  CTAs, sign-in line.
+- **`public-footer.tsx`:** deep-forest grain footer, inverse `Logo` (`tone="inverse"`),
+  contact email when configured, three nav columns, clipped giant ghost wordmark, band-token
+  bottom bar.
+- **`public-nav.tsx`:** pill nav links / Sign in / Join, rounded mobile menu; behavior, ARIA
+  and active underline preserved.
+- **Chrome:** `scroll-progress.tsx` (`h-[2px] bg-accent`), `back-to-top.tsx` (rounded pill,
+  `shadow-lift`, blur, safe-area offsets), `logo.tsx` inverse tone, `fonts.ts` Fraunces italic,
+  `(marketing)/loading.tsx` skeleton mirroring the new hero, `(marketing)/page.tsx` mounts
+  `ScrollReveal` and passes the new `Hero` props.
+- **`globals.css`:** `.grain` noise overlay, reveal classes (`.reveal-armed`/`.reveal-in` +
+  delays), `.epigraph-word` custom property, `.hero-shelf`/`.hero-book-slot`/`.hero-book` 3D
+  shelf rules and `book-rise` keyframe, responsive book hiding, reduced-motion overrides that
+  remove transform transitions/animations.
+- **Accessibility & touch targets (post-review fixes):** mobile menu toggle 44px
+  (`size="icon"`), header logo link `min-h-11`, hero catalog link `min-h-11`, search clear
+  button 28px with 8px pseudo-element hit area, search-all dropdown button `min-h-11`, footer
+  links `min-h-11`, and 44px pseudo-element hit areas on running-head anchors, footer/member
+  inline links and the membership sign-in link. AA contrast re-checked light and dark (min
+  4.70 light / 4.99 dark). Tagline lockup forced to two lines to remove the orphan.
+
+Files touched: `src/app/globals.css`, `src/app/(marketing)/page.tsx`,
+`src/app/(marketing)/loading.tsx`, `src/lib/fonts.ts`, `src/components/common/logo.tsx`,
+`src/components/features/marketing/{hero,hero-shelf,hero-search,scroll-reveal,stats-band,shelf-index,new-arrivals,circulation-steps,system-index,epigraph,membership-band,scroll-progress,back-to-top}.tsx`,
+`src/components/layout/{public-nav,public-footer}.tsx`.
+
+#### Verification
+- **Browser pass (dev, headless Chrome CDP):** 55/55 checks, 0 console/network errors.
+  1440×900 light/dark, 390×844, 360×800, 768×1024, 1920×1080: no horizontal overflow; 7 books
+  visible at 1440 (diagonal tops `[617,607,597,586,576,566,555]`, shelf inside container), 5 at
+  360/390, 6 at 768; band peek 55.2px at 1440×900; 14/14 images loaded; fonts loaded; h1
+  contains the live library name; live figures `["7","2","0","48h"]`; no duplicate ids; ARIA
+  targets valid. Pointer wave lifts `[5.2,18.9,29.7,19.9,5.6,0.7,0]` and settles; hover/focus
+  updates the accession slip; combobox expand/ArrowDown/clear pass; carousel buttons/keyboard/
+  progress pass; back-to-top appears at bottom, 44px pill, returns to top; reveals arm on first
+  scroll and activate on view; epigraph words stay opaque below the fold and ramp on scroll;
+  reduced-motion keeps books un-lifted, disables progress bar, and neutralizes book transform
+  transitions/animations; light contrast min 4.70, dark min 4.99.
+- **Gates:** `npm run lint` clean · `npm test` 29/29 (7 suites) · `npm run build` exit 0
+  (Next.js 16.3.8, compiled 17.3s, TypeScript 21.2s).
+- **Production cold start:** `npm run start` on port 3001 — first request 200 in ~5.0s with
+  live figures, h1, policy text, 7 shelf books, accession slip `01 / 07`, `#hero-search`, 34
+  `data-reveal` nodes; contact email omitted because Settings has no contact email. Clean
+  production screenshots at 1440/390 light+dark: no horizontal overflow, 14/14 images, 0 errors.
+- `.env.local` untouched. Unslop attribution carried forward: **unslop by @heydamir** (CC BY 4.0).
 
 ## Hotfix — Cloudinary signed uploads returned 401 `Invalid Signature`
 

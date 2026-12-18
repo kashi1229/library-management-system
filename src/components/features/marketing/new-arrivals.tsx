@@ -2,7 +2,13 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronLeft, ChevronRight, Star } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Star,
+} from "lucide-react";
 import { BookCover } from "@/components/common/book-cover";
 import { ChapterHead } from "@/components/features/marketing/chapter";
 import { ROUTES } from "@/lib/constants";
@@ -15,48 +21,70 @@ const PAGE_STEP = 0.8;
  * §03 — Recently added.
  *
  * The shelf keeps its native scroll-snap, pointer drag, edge fades, keyboard
- * arrow scrolling and eager covers. The cards are quieter than a storefront:
- * a hairline border, a flat cover, the category and year, a serif title, the
- * author, and one footer line that says whether a copy is free.
+ * arrow scrolling and eager covers. Cards are rounded catalogue records: a
+ * padded muted plinth holds the real jacket, the cover lifts softly on hover,
+ * and the footer carries shelf status, rating and an arrow disc.
  *
- * No hover lift and no cover zoom. The only hover change is the border, so the
- * shelf reads as a row of records rather than a row of buttons competing for
- * attention.
+ * Scroll reads are throttled to one animation frame, edge state only changes
+ * when a boundary is actually crossed, and the progress rule is written
+ * directly to the DOM.
  */
 export function NewArrivals({ books }: { books: CatalogBook[] }) {
   const trackRef = React.useRef<HTMLDivElement>(null);
+  const progressRef = React.useRef<HTMLDivElement>(null);
   const dragRef = React.useRef<{
     startX: number;
     startScroll: number;
     moved: boolean;
   } | null>(null);
+  const frameRef = React.useRef(0);
   const [edges, setEdges] = React.useState({ start: true, end: false });
 
   const readEdges = React.useCallback(() => {
+    frameRef.current = 0;
     const track = trackRef.current;
     if (!track) return;
     if (track.clientWidth === 0 || track.scrollWidth === 0) return;
 
-    setEdges({
-      start: track.scrollLeft <= 1,
-      end: track.scrollLeft + track.clientWidth >= track.scrollWidth - 1,
-    });
+    const start = track.scrollLeft <= 1;
+    const end =
+      track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
+
+    setEdges((previous) =>
+      previous.start === start && previous.end === end
+        ? previous
+        : { start, end },
+    );
+
+    const progress = progressRef.current;
+    if (progress) {
+      const max = track.scrollWidth - track.clientWidth;
+      const ratio = max > 0 ? Math.min(1, Math.max(0, track.scrollLeft / max)) : 0;
+      progress.style.transform = `scaleX(${ratio})`;
+    }
   }, []);
+
+  const scheduleRead = React.useCallback(() => {
+    if (frameRef.current) return;
+    frameRef.current = window.requestAnimationFrame(readEdges);
+  }, [readEdges]);
 
   React.useEffect(() => {
     const track = trackRef.current;
     if (!track) return;
 
-    readEdges();
-    const observer = new ResizeObserver(readEdges);
+    scheduleRead();
+    const observer = new ResizeObserver(scheduleRead);
     observer.observe(track);
 
-    track.addEventListener("scroll", readEdges, { passive: true });
+    track.addEventListener("scroll", scheduleRead, { passive: true });
     return () => {
+      if (frameRef.current) window.cancelAnimationFrame(frameRef.current);
+      frameRef.current = 0;
       observer.disconnect();
-      track.removeEventListener("scroll", readEdges);
+      track.removeEventListener("scroll", scheduleRead);
     };
-  }, [readEdges, books.length]);
+  }, [scheduleRead, books.length]);
 
   const scrollBy = (direction: 1 | -1) => {
     const track = trackRef.current;
@@ -131,21 +159,24 @@ export function NewArrivals({ books }: { books: CatalogBook[] }) {
           New arrivals
         </ChapterHead>
 
-        <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
+        <div
+          data-reveal
+          className="mt-8 flex flex-wrap items-end justify-between gap-4"
+        >
           <h2
             id="accessions-heading"
-            className="text-balance font-display text-3xl font-medium leading-[1.1] tracking-[-0.015em] text-foreground sm:text-4xl"
+            className="max-w-xl text-balance font-display text-4xl font-medium leading-[1.04] tracking-[-0.025em] text-foreground sm:text-5xl"
           >
             Recently added to the shelf
           </h2>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               aria-label="Scroll new arrivals left"
               disabled={edges.start}
               onClick={() => scrollBy(-1)}
-              className="grid size-10 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
+              className="grid size-11 place-items-center rounded-full border border-border bg-surface text-foreground shadow-soft transition-colors hover:bg-foreground hover:text-background disabled:pointer-events-none disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
             >
               <ChevronLeft aria-hidden="true" strokeWidth={1.5} className="size-5" />
             </button>
@@ -154,14 +185,14 @@ export function NewArrivals({ books }: { books: CatalogBook[] }) {
               aria-label="Scroll new arrivals right"
               disabled={edges.end}
               onClick={() => scrollBy(1)}
-              className="grid size-10 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
+              className="grid size-11 place-items-center rounded-full border border-border bg-surface text-foreground shadow-soft transition-colors hover:bg-foreground hover:text-background disabled:pointer-events-none disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
             >
               <ChevronRight aria-hidden="true" strokeWidth={1.5} className="size-5" />
             </button>
           </div>
         </div>
 
-        <div className="relative -mx-4 mt-8 sm:-mx-6">
+        <div data-reveal className="reveal-d1 relative -mx-4 mt-8 sm:-mx-6">
           <div
             ref={trackRef}
             role="region"
@@ -174,7 +205,7 @@ export function NewArrivals({ books }: { books: CatalogBook[] }) {
             onPointerCancel={onPointerUp}
             onClickCapture={onClickCapture}
             onDragStart={(event) => event.preventDefault()}
-            className="scroll-p-4 overflow-x-auto overscroll-x-contain px-4 pb-4 sm:scroll-p-6 sm:px-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            className="scroll-p-4 overflow-x-auto overscroll-x-contain px-4 pb-6 sm:scroll-p-6 sm:px-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
             style={{
               scrollSnapType: "x proximity",
               scrollbarWidth: "none",
@@ -186,7 +217,7 @@ export function NewArrivals({ books }: { books: CatalogBook[] }) {
               {books.map((book) => (
                 <li
                   key={book._id}
-                  className="w-[200px] shrink-0 sm:w-[224px]"
+                  className="w-[232px] shrink-0 sm:w-[252px]"
                   style={{ scrollSnapAlign: "start" }}
                 >
                   <ShelfCard book={book} />
@@ -194,16 +225,26 @@ export function NewArrivals({ books }: { books: CatalogBook[] }) {
               ))}
             </ul>
           </div>
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none mx-4 h-px overflow-hidden bg-border sm:mx-6"
+          >
+            <div
+              ref={progressRef}
+              className="h-full w-full origin-left scale-x-0 bg-accent will-change-transform"
+            />
+          </div>
         </div>
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4">
           <p className="text-small text-muted-foreground">
             Updated as new titles are catalogued.
           </p>
 
           <Link
             href={`${ROUTES.catalog}?sort=newest`}
-            className="group inline-flex min-h-11 items-center gap-1.5 rounded-sm text-small font-medium text-accent-ink underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
+            className="group inline-flex min-h-11 items-center gap-1.5 rounded-full text-small font-medium text-accent-ink underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
           >
             View all new arrivals
             <ArrowRight
@@ -226,14 +267,14 @@ function ShelfCard({ book }: { book: CatalogBook }) {
       : "On loan";
 
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-foreground/25">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-[22px] border border-border bg-surface transition-[border-color,box-shadow] duration-300 hover:border-foreground/20 hover:shadow-soft">
       <Link
         href={`/catalog/${book.slug}`}
         className="flex flex-1 flex-col focus-visible:outline-none"
       >
         <span className="sr-only">{book.title}</span>
 
-        <div className="border-b border-border bg-muted">
+        <div className="flex justify-center bg-muted/80 px-6 pt-7 pb-6">
           <BookCover
             publicId={book.cover?.publicId}
             url={book.cover?.url}
@@ -241,27 +282,27 @@ function ShelfCard({ book }: { book: CatalogBook }) {
             author={book.authors[0]}
             categoryColor={book.category.color}
             width={340}
-            sizes="(max-width: 640px) 200px, 224px"
+            sizes="(max-width: 640px) 232px, 252px"
             eager
-            className="rounded-none border-0"
+            className="w-[68%] rounded-l-[3px] rounded-r-[5px] border-0 shadow-lift transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5 group-hover:scale-[1.02] motion-reduce:transform-none"
           />
         </div>
 
-        <div className="flex flex-1 flex-col justify-between p-4">
+        <div className="flex flex-1 flex-col justify-between p-5">
           <div>
             <p className="text-caption text-muted-foreground">
               {book.category.name}
               {book.publishedYear ? ` · ${book.publishedYear}` : ""}
             </p>
-            <h3 className="mt-1.5 line-clamp-2 text-pretty font-display text-lg font-medium leading-snug tracking-normal text-foreground">
+            <h3 className="mt-2 line-clamp-2 text-pretty font-display text-xl font-medium leading-snug tracking-[-0.01em] text-foreground">
               {book.title}
             </h3>
-            <p className="mt-1 line-clamp-1 text-small text-muted-foreground">
+            <p className="mt-1.5 line-clamp-1 text-small text-muted-foreground">
               {book.authors.join(", ")}
             </p>
           </div>
 
-          <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-2.5 text-caption text-muted-foreground">
+          <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3 text-caption text-muted-foreground">
             <span className="flex min-w-0 items-center gap-1.5">
               <span
                 aria-hidden="true"
@@ -272,15 +313,23 @@ function ShelfCard({ book }: { book: CatalogBook }) {
               />
               <span className="truncate">{status}</span>
             </span>
-            {book.ratingCount > 0 ? (
-              <span className="flex shrink-0 items-center gap-1 tabular-nums">
-                <Star
-                  className="size-3 fill-accent text-accent"
-                  aria-hidden="true"
-                />
-                {book.ratingAvg.toFixed(1)}
+            <span className="flex shrink-0 items-center gap-2">
+              {book.ratingCount > 0 ? (
+                <span className="flex items-center gap-1 tabular-nums">
+                  <Star
+                    className="size-3 fill-accent text-accent"
+                    aria-hidden="true"
+                  />
+                  {book.ratingAvg.toFixed(1)}
+                </span>
+              ) : null}
+              <span
+                aria-hidden="true"
+                className="grid size-7 place-items-center rounded-full border border-border bg-background text-muted-foreground transition-colors duration-200 group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground"
+              >
+                <ArrowUpRight className="size-3.5" strokeWidth={1.75} />
               </span>
-            ) : null}
+            </span>
           </div>
         </div>
       </Link>
@@ -288,7 +337,7 @@ function ShelfCard({ book }: { book: CatalogBook }) {
       {/* Focus ring overlay */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-lg transition-shadow group-focus-within:ring-2 group-focus-within:ring-ring"
+        className="pointer-events-none absolute inset-0 rounded-[22px] transition-shadow group-focus-within:ring-2 group-focus-within:ring-ring"
       />
     </article>
   );

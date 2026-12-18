@@ -6,13 +6,13 @@ import { cn } from "@/lib/utils";
  * §01 — The collection in figures.
  *
  * The four live figures as the page's one full-bleed colour moment: deep forest
- * in both themes, with warm paper ink on it. The band tokens are fixed rather
- * than mapped to `primary`, because `primary` flips to a light sage at night
- * and would turn this into a bright mint slab.
+ * in both themes, with warm paper ink on it and a fine grain over the cloth.
+ * The band tokens are fixed rather than mapped to `primary`, because `primary`
+ * flips to a light sage at night and would turn this into a bright mint slab.
  *
  * Every figure is read from `getPublicStats()` or from Settings, so nothing here
  * is invented for the layout. No count-up animation: the numbers are printed
- * when the page arrives.
+ * when the page arrives in light Fraunces numerals.
  */
 export function StatsBand({
   books,
@@ -54,34 +54,56 @@ export function StatsBand({
     <section
       id="figures"
       aria-labelledby="figures-heading"
-      className="scroll-mt-24 border-b border-band-line bg-band text-band-foreground"
+      className="grain relative scroll-mt-24 overflow-hidden border-b border-band-line bg-band text-band-foreground"
     >
-      <div className="container-page py-16 md:py-20">
-        <ChapterHead as="h2" number="01" tone="inverse">
-          <span id="figures-heading">The collection in figures</span>
-        </ChapterHead>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-8 right-1 font-display text-[clamp(12rem,26vw,24rem)] leading-none font-light tracking-[-0.05em] text-band-foreground/[0.055] select-none md:-top-16 md:right-8"
+      >
+        01
+      </span>
 
-        <dl className="mt-10 grid grid-cols-2 gap-x-8 gap-y-8 md:mt-12 md:grid-cols-4 md:gap-x-0 md:gap-y-0">
+      <div className="container-page relative py-16 md:py-24">
+        <div data-reveal>
+          <ChapterHead
+            as="h2"
+            number="01"
+            tone="inverse"
+            aside="Live totals · 30-day loan window"
+          >
+            <span id="figures-heading">The collection in figures</span>
+          </ChapterHead>
+        </div>
+
+        <dl className="mt-10 grid grid-cols-2 border-t border-band-line md:mt-14 md:grid-cols-4">
           {rows.map((row, index) => (
             <div
               key={row.label}
+              data-reveal
               className={cn(
-                index > 0 &&
-                  "border-t border-band-line pt-6 md:border-t-0 md:border-l md:pt-0 md:pl-8",
+                "min-w-0 py-7 md:py-10",
+                index % 2 === 0 ? "pr-4 md:pr-6" : "pl-5 md:pl-8",
+                index >= 2 && "border-t border-band-line md:border-t-0",
+                index % 2 === 1 && "border-l border-band-line",
+                index > 0 && "md:border-l md:pl-8",
+                index === 0 && "md:pr-8 md:pl-0",
               )}
             >
               <dt className="text-small text-band-muted">{row.label}</dt>
-              <dd className="mt-2 font-display text-[clamp(2.5rem,5vw,4rem)] font-medium leading-none tracking-[-0.02em] tabular-nums">
+              <dd className="mt-3 font-display text-[clamp(3.25rem,6vw,5.5rem)] leading-[0.9] font-light tracking-[-0.03em] tabular-nums">
                 {row.figure}
               </dd>
-              <p className="mt-2.5 max-w-[24ch] text-small text-band-muted">
+              <p className="mt-3 max-w-[24ch] text-small text-band-muted">
                 {row.note}
               </p>
             </div>
           ))}
         </dl>
 
-        <p className="mt-10 border-t border-band-line pt-4 text-small text-band-muted">
+        <p
+          data-reveal
+          className="mt-10 border-t border-band-line pt-4 text-small text-band-muted"
+        >
           Figures read live from the circulation database.
         </p>
       </div>

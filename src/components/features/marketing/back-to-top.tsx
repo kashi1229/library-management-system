@@ -56,7 +56,7 @@ export function BackToTop() {
       aria-label="Scroll back to top"
       tabIndex={visible ? 0 : -1}
       aria-hidden={!visible}
-      className={`fixed bottom-6 right-6 z-40 grid size-11 place-items-center rounded-full border border-border bg-surface text-muted-foreground shadow-soft transition-[opacity,transform,border-color,color] duration-200 hover:border-foreground/25 hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/45 motion-reduce:transition-none ${
+      className={`fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] end-[max(1.25rem,env(safe-area-inset-right))] z-40 grid size-11 place-items-center rounded-full border border-border bg-surface/90 text-muted-foreground shadow-lift backdrop-blur-md transition-[opacity,transform,border-color,color] duration-200 hover:border-foreground/25 hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/45 motion-reduce:transition-none ${
         visible
           ? "pointer-events-auto translate-y-0 opacity-100"
           : "pointer-events-none translate-y-2 opacity-0"
