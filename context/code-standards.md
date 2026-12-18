@@ -33,6 +33,7 @@ Errors: services throw `AppError(code, message, status, fields?)`; the wrapper c
 - Pure async functions, receive typed input plus `actor` (`{ id, role }`).
 - Own all rules, transactions (`withTransaction`), audit logging, and notification creation.
 - Never import from `next/*`.
+- Services called directly from Server Components must `await connectDB()` at entry — only `handler()` opens the connection for API routes.
 
 ## Forms
 - react-hook-form + zod resolver; reuse the same zod schema as the API where possible.

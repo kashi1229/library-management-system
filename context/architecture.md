@@ -134,6 +134,7 @@ src/
 ├── hooks/                      client hooks (useDebounce, useCurrentUser, useNotifications, useMotionVariants…)
 ├── types/                      shared TypeScript types
 ├── models/                     Mongoose models (one file per collection)
+├── instrumentation.ts          Next startup hook: fire-and-forget Mongo warm-up (Node runtime, skipped in build)
 src/proxy.ts                     coarse route protection (cookie presence + role claim)
 scripts/seed.ts                 seed script (spec in unit 21)
 ```
@@ -221,6 +222,13 @@ Two consequences worth stating:
 
 > The root `src/app/page.tsx` is a Unit 01 placeholder. **Unit 20** introduces `app/(marketing)/page.tsx`,
 > which takes ownership of `/`; the placeholder must be deleted in that same unit to avoid a route conflict.
+
+**Database connection is a service concern, not only a route-handler concern.** When a Server
+Component reads data directly through a service (landing stats/settings, catalog facets/book
+detail, sitemap sketches), that service must `await connectDB()` itself rather than assuming an API
+route's `handler()` has already opened the pool. `connectDB()` shares one in-flight promise with
+bounded retries and a direct SRV-resolved seed-list fallback; `src/instrumentation.ts` also warms
+the connection at startup without blocking readiness.
 
 **Rule of thumb:** UI never talks to Mongoose. API routes never contain business logic. Services never read `Request`/`Response`.
 

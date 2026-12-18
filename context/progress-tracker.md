@@ -40,6 +40,61 @@ Update this file after every meaningful implementation change.
   both are unit-sized changes with regression risk against verified units, so they are
   reported rather than improvised. Details in the Unit 20 section.
 
+## Bug fix — Cold-start landing rendered empty until a login
+
+**Reported:** on a freshly started dev server the landing page showed empty/fallback stats, no
+new arrivals and no covers (just the default wordmark) until somebody signed in or signed up.
+
+- **Cause:** the public reads (`getPublicStats`, `getSettings`, `listCatalogSlugs`, `getCatalogBook`,
+  `listRelatedBooks`, `getCatalogFacets`) were called directly from Server Components, but only the
+  API `handler()` wrapper called `connectDB()`. On a fresh process the first anonymous request ran
+  Mongoose queries before any pool existed; the landing's `.catch(() => EMPTY_STATS)` hid the
+  failure. A login/signup hit an API route, opened the connection, and the next page load was live.
+  Reproduced: cold `GET /` 26.5s with no live data; after signing in, `/` 2.9s with live data.
+  Compounded by this network's intermittent Atlas faults already recorded in the seed/investigation
+  notes: SRV records rejected as *"Server record does not share hostname with parent URI"* and
+  shard/IP connection timeouts (`ETIMEDOUT`, 10s server selection).
+- **Connection ownership moved into the services:**
+  - `src/lib/db.ts`: `connectDB()` is now 3 attempts (10s server selection timeout, 400ms × attempt
+    backoff, `mongoose.disconnect()` between failures) behind one cached in-flight promise; a
+    rejected promise clears the cache so the next request retries instead of replaying failure.
+  - **Direct fallback:** `resolveDirectFallbackUri()` resolves `_mongodb._tcp.<host>` SRV + cluster
+    TXT with `node:dns/promises` and builds a direct `mongodb://` seed-list URI: strips trailing
+    dots, appends `.${host}` to single-label target names, dedupes hosts, merges `authSource` /
+    `replicaSet` / `loadBalanced` from TXT, and adds `tls=true` / `retryWrites=true` when absent.
+    Attempt 1 uses the original `mongodb+srv://` URI; after any failure, attempts 2–3 use the direct
+    seed list. The DNS lookup starts in parallel with attempt 1. Failure warnings keep the driver
+    detail; routine info logs were removed.
+  - `src/instrumentation.ts` (new): Node-runtime startup hook warms `connectDB()` fire-and-forget
+    (skipped during `next build`, never awaited so it cannot block server readiness).
+  - `src/lib/services/public-stats.ts`, `settings.ts`, `books.ts`: the direct-call entry points call
+    `await connectDB()` themselves. `getSettings()` dedupes concurrent cold reads with a shared
+    in-flight promise and a generation guard so `invalidateSettings()` cannot be overwritten by a
+    stale read; deprecated `new: true` replaced with `returnDocument: "after"`.
+  - `src/app/(marketing)/layout.tsx` and `src/app/(public)/layout.tsx`: only the cookie-only
+    `getSession()` is awaited at the top; the settings-dependent nav/footer are wrapped in their own
+    `<Suspense>` boundaries so the route skeleton streams while the live library name loads.
+- **Verified:**
+  - `npm run lint` clean · `npm test` 29/29 (7 suites) · `npm run build` clean (46/46 static pages).
+  - Retry/fallback exercised against the real cluster: primary failed in 31ms with
+    `MongoAPIError Server record does not share hostname with parent URI`; the resolver-built direct
+    URI connected in 1.25–2.6s with topology `ReplicaSetWithPrimary` and `{ ping: 1 }` ok. During a
+    period when all shard IPs were unreachable the fallback failed cleanly and the cached promise
+    cleared for the next request.
+  - Three fresh `npx next dev -p 3000` restarts: every first `GET /` returned live data
+    (`The Hobbit`/`Fiction`/`History` present, 256 Cloudinary cover URLs), with the skeleton
+    streaming first. The network was degraded during these cold runs; one timed out attempt 1 and
+    recovered on the fallback (TTFB 5.1s, live final HTML 38.6s; another 7.2s / 33.3s). Warm `/`
+    1.3s TTFB / 2.6s total; `/api/settings/public` 0.35s; `/api/books?limit=6` 1.4s;
+    `/catalog` and `/catalog/the-hobbit` returned live facets/42 cover refs; `/sitemap.xml` 2.8s
+    with 9 locations; `/api/public/stats` returned live counts.
+  - Headless Chrome (1440×900, warm): `/` live data and all 8 Cloudinary covers loaded after
+    scrolling; `/catalog` 7 covers loaded; `/catalog/the-hobbit` 2 covers loaded; 0 console errors,
+    0 exceptions, 0 failed requests.
+  - Residual: if Atlas is unreachable for the entire retry budget the landing still degrades to
+    `EMPTY_STATS` (existing behavior); the next request/refresh now reconnects rather than staying
+    empty until a login. `.env.local` was not touched.
+
 ## Landing unslop pass — "Parchment & Ink" (marketing page)
 
 Applied the `unslop` skill (CC BY 4.0, Damir Sokolovsky / [@heydamir](https://x.com/heydamir)) to `/` — full nine-pass pass over the existing landing, keeping features, section order and the Parchment & Ink voice.

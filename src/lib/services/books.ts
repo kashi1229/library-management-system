@@ -1,6 +1,7 @@
 import "server-only";
 import { Types } from "mongoose";
 import { AppError } from "@/lib/api";
+import { connectDB } from "@/lib/db";
 import { Book, Category, Loan, Reservation, Wishlist } from "@/models";
 import { logAudit } from "@/lib/services/audit";
 import { getQueueInfo, hoursUntil } from "@/lib/services/reservations";
@@ -417,6 +418,10 @@ export async function listCatalogBooksByIds(
  * `lastModified` — omitting it is more honest than guessing.
  */
 export async function listCatalogSlugs(): Promise<Array<{ slug: string; updatedAt?: Date }>> {
+  // `sitemap.ts` calls this service directly from a Server Component; the service owns the
+  // connection instead of assuming an API handler already ran.
+  await connectDB();
+
   type CatalogSlugDoc = { slug: string; createdAt?: Date; updatedAt?: Date };
 
   const docs = await Book.find({ status: "active" })
@@ -492,6 +497,8 @@ export async function getCatalogBook(
   idOrSlug: string,
   userId?: Types.ObjectId,
 ): Promise<CatalogBookDetail> {
+  await connectDB();
+
   const book = await findBook(idOrSlug);
   const lean = book.toObject() as unknown as Record<string, unknown>;
   const bookId = book._id as Types.ObjectId;
@@ -559,6 +566,8 @@ export async function listRelatedBooks(
   idOrSlug: string,
   max = 6,
 ): Promise<CatalogBook[]> {
+  await connectDB();
+
   const book = await findBook(idOrSlug);
 
   const docs = await Book.find({
@@ -586,6 +595,8 @@ export async function listRelatedBooks(
  * number of books.
  */
 export async function getCatalogFacets(): Promise<CatalogFacets> {
+  await connectDB();
+
   const [rows, languages, bounds] = await Promise.all([
     Category.aggregate<{ _id: Types.ObjectId; name: string; slug: string; icon: string; color: string; count: number }>(
       [

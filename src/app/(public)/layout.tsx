@@ -1,8 +1,10 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getSession } from "@/lib/auth/session";
 import { getSettings } from "@/lib/services/settings";
 import { PublicNav } from "@/components/layout/public-nav";
 import { PublicFooter } from "@/components/layout/public-footer";
+import type { Role } from "@/lib/constants";
 
 export const metadata: Metadata = {
   title: { default: "Athenaeum Library", template: "%s · Athenaeum" },
@@ -25,27 +27,41 @@ export const metadata: Metadata = {
  * `getSettings()` is also a single cached read (30s, `services/settings.ts`), and it is
  * what puts the **live** library name in the navbar and footer — the settings screen has
  * to be able to rename the library and have it appear here, which is spec 19's own
- * verification item.
+ * verification item. It sits behind `<Suspense>` so that database read never blocks the
+ * catalog's own loading skeleton from streaming.
  */
+type NavUser = { name: string; role: Role } | null;
+
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
-  const [session, settings] = await Promise.all([
-    getSession().catch(() => null),
-    getSettings().catch(() => null),
-  ]);
+  const session = await getSession().catch(() => null);
+  const user: NavUser = session ? { name: session.name, role: session.role } : null;
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <PublicNav
-        user={session ? { name: session.name, role: session.role } : null}
-        libraryName={settings?.libraryName}
-      />
+      <Suspense fallback={<PublicNav user={user} />}>
+        <PublicNavWithSettings user={user} />
+      </Suspense>
       <main id="main" tabIndex={-1} className="flex-1">
         {children}
       </main>
-      <PublicFooter
-        libraryName={settings?.libraryName}
-        contactEmail={settings?.contactEmail}
-      />
+      <Suspense fallback={<PublicFooter />}>
+        <PublicFooterWithSettings />
+      </Suspense>
     </div>
+  );
+}
+
+async function PublicNavWithSettings({ user }: { user: NavUser }) {
+  const settings = await getSettings().catch(() => null);
+  return <PublicNav user={user} libraryName={settings?.libraryName} />;
+}
+
+async function PublicFooterWithSettings() {
+  const settings = await getSettings().catch(() => null);
+  return (
+    <PublicFooter
+      libraryName={settings?.libraryName}
+      contactEmail={settings?.contactEmail}
+    />
   );
 }

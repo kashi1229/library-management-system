@@ -1,4 +1,5 @@
 import "server-only";
+import { connectDB } from "@/lib/db";
 import { Book, Loan, User } from "@/models";
 import { listCategories, toCategorySummary } from "@/lib/services/categories";
 import { listBooks } from "@/lib/services/books";
@@ -25,6 +26,10 @@ export const LOAN_STATS_WINDOW_DAYS = 30;
 const SHOWCASE_CATEGORY_LIMIT = 8;
 
 export async function getPublicStats(): Promise<PublicStats> {
+  // Server Components call services directly rather than through `handler()`, so the service
+  // itself opens the shared connection before issuing its reads.
+  await connectDB();
+
   const since = new Date();
   since.setDate(since.getDate() - LOAN_STATS_WINDOW_DAYS);
 
