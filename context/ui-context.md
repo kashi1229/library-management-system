@@ -87,6 +87,13 @@ Scale: Hero `clamp(2.5rem, 6vw, 4.5rem)`; H1 `2.25rem`; H2 `1.75rem`; H3 `1.25re
   - **Hero entrance:** `.hero-rise` stagger unchanged. **Grain:** `.grain` noise overlay (`::before`, isolated) on the hero, forest band, membership band and footer.
   - **Reduced motion:** global override caps transitions to `opacity, background-color, color, border-color` (so book transform transitions are neutralized) and removes `book-rise`; the progress bar is not rendered.
   - **Touch targets:** every landing/nav/footer interactive is ≥44px effective; icon-sized controls (search clear, inline links, running-head anchors) use pseudo-element hit areas rather than changing layout boxes. Mobile menu toggle is `size="icon"`.
+- **Catalog pass:** `/catalog` uses a dedicated masthead (152px Fraunces "The catalog"),
+  CSS 3D hardcover book cards on muted plinths with pointer tilt (`use-book-tilt`, skipped on
+  touch and reduced motion), a quick-look `Dialog`, shared `useCatalogItemVariants`, and a
+  deep-forest `.grain` colophon band with live totals from `getPublicFigures()`. Reduced
+  motion collapses the entrance and removes book transitions. Cards keep the stretched-link
+  target with an inset `focus-visible` ring on the link itself; heart and quick-look sit on
+  their own z-layer above it.
 - Animation library is **`motion`** (the current name of framer-motion, v12+); import from `motion/react`, never `framer-motion`.
 - `prefers-reduced-motion`: disable transforms/drift; keep opacity fades ≤150ms.
 - Never animate more than 2 things competing for attention at once.
@@ -125,7 +132,7 @@ Scale: Hero `clamp(2.5rem, 6vw, 4.5rem)`; H1 `2.25rem`; H2 `1.75rem`; H3 `1.25re
 - **App shell (member + staff):** left **Sidebar** 264px on ≥1024px (collapsible to 72px icon rail with tooltip labels); **Topbar** with page title/breadcrumb, global search (staff: books/members), notification bell, theme toggle, avatar menu. Under 1024px: sidebar becomes a **Sheet drawer** opened by a hamburger; member area additionally has a **bottom tab bar** (Home, Catalog, Loans, Wishlist, Profile) under 768px.
 - **Page structure:** `PageHeader` (serif H1, muted description, right-aligned primary action) → content in `max-w-7xl` container with `space-y-8`.
 - **Auth pages:** two panels ≥1024px (left: form; right: parchment panel with large serif quote and softly drifting book spines illustration built from CSS shapes). Mobile: form only with small logo.
-- **Catalog:** left filter column (sticky) on desktop; filters in a bottom Sheet on mobile. Grid: 2 cols (mobile) → 3 → 4 → 5.
+- **Catalog:** dedicated hero masthead above a two-column page: sticky compact filter card on desktop (781px at 900px viewport, axes numbered 01–03, no duplicate reset — the toolbar's "Clear all" is the single desktop reset) and a bottom Sheet on mobile ("Refine the shelf", "Show N results" footer). Toolbar: result count `aria-live`, grid/list toggle, public-only sort, active-filter chips. Phones use a deliberate two-row toolbar (count line, then Filters left / layout toggle + sort right) so the widest state fits 360px; from `sm` up it is one row (176px sort on desktop). Grid: 2 cols (mobile) → 3 → 4 (`xl`) → 5 (`2xl`); list view is a row layout persisted in localStorage. Cards are 3D books on a plinth with quick-look dialog and compact availability pill (`N/M available`). Live figures band (`.grain`, deep forest) closes the page.
 - **Book detail:** two-column (cover sticky left, info right) ≥768px; stacked on mobile; action bar becomes sticky bottom bar on mobile.
 - **Forms:** single column on mobile, two columns on `md+`; **long forms get a `fixed` action footer** with
   matching bottom padding on the form (`pb-32`), the page-level equivalent of the pinned dialog footer. The

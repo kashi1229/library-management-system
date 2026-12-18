@@ -1039,3 +1039,12 @@ export type PublicStats = {
   /** Every category with its active-book count, for the showcase. */
   categories: CategorySummary[];
 };
+
+/**
+ * The four live circulation figures shared by the landing band and the catalog
+ * colophon. `loansThisMonth` is a 30-day window, never a lifetime total.
+ */
+export type PublicFigures = Pick<
+  PublicStats,
+  "books" | "copies" | "members" | "loansThisMonth"
+>;

@@ -9,9 +9,16 @@ Update this file after every meaningful implementation change.
   **Unit 20 (landing rebuild + project-wide polish) complete and verified.**
   **Unit 23 (landing "Front Matter" redesign) complete and verified.**
   **Landing pass — Folio/Bookshop shelf rebuild — complete and verified** (uncommitted at
-  time of writing; see the section below). Unit 21 remains.
+  time of writing; see the section below).
+  **Catalog pass — Shelf Hero / Vasari VHS rebuild — complete and verified** (see the
+  section below). Unit 21 remains.
 
 ## Current Goal
+- **Catalog pass is complete and verified** — `/catalog` rebuilt around the Shelf Hero
+  reference: CSS 3D book cards with pointer tilt, quick-look dialog, deep-forest colophon
+  band, compact filter rail / mobile sheet, full CDP verification (0 console errors, lint +
+  29/29 tests + production build clean). Details in the "Catalog pass — Shelf Hero / Vasari
+  VHS rebuild" section below.
 - **Landing Folio/Bookshop pass is complete and verified** — every landing section and
   supporting layout component rebuilt around the chosen reference, checked in a real browser
   (55/55 checks, 0 console/network errors, 29/29 unit tests, lint + build clean, cold-start
@@ -232,6 +239,74 @@ Files touched: `src/app/globals.css`, `src/app/(marketing)/page.tsx`,
   live figures, h1, policy text, 7 shelf books, accession slip `01 / 07`, `#hero-search`, 34
   `data-reveal` nodes; contact email omitted because Settings has no contact email. Clean
   production screenshots at 1440/390 light+dark: no horizontal overflow, 14/14 images, 0 errors.
+- `.env.local` untouched. Unslop attribution carried forward: **unslop by @heydamir** (CC BY 4.0).
+
+## Catalog pass — Shelf Hero / Vasari VHS rebuild (`/catalog`)
+
+Applied the `motionsites-web-builder` skill to the whole public catalog page, using the
+**Shelf Hero / Vasari VHS** reference (`examples/vasari-vhs-hero.md`) and keeping Athenaeum's
+own "Parchment & Ink" tokens, type, live data and all Unit 09 catalog behavior.
+
+#### What changed
+- **Hero (`catalog-hero.tsx`):** dedicated catalog masthead — running "01 / Public catalogue"
+  line, 152px Fraunces "The catalog" (`500`), one-sentence lede, live count pill and
+  `catalog` index marks; no longer reuses the generic page header.
+- **3D book cards (`book-card.tsx`, `use-book-tilt.ts`, `globals.css`):** each cover is a
+  real CSS hardcover box (cover face, fore-edge page block, spine) on a muted plinth. Pointer
+  movement writes `--tilt-x` / `--tilt-y` directly to the book element (no React render per
+  move); touch pointers and `prefers-reduced-motion` are skipped; vars clear on leave/cancel.
+  The whole card stays one stretched-link target; heart `z-20` and quick-look `z-10` sit
+  above it. Focus ring is an inset 2px `--color-ring` on the link itself (the earlier
+  `group-has-[a:focus-visible]` rule styled descendants, not the group, and never matched).
+- **Quick look (`quick-look-dialog.tsx`):** "turned toward you" Dialog from any card —
+  cover, metadata, category, tags, blurb and link to the full record; wishlist / Reserve only
+  rendered when `signedIn`.
+- **Motion (`catalog-motion.ts`):** one `useCatalogItemVariants(reduced)` shared by cards
+  and list rows; CSS entrance handled with reduced-motion overrides in `globals.css`.
+- **Toolbar (`catalog-toolbar.tsx`):** count `aria-live`, compact view toggle (grid/list
+  persisted in localStorage), public sorts only, active-filter chips with per-chip remove
+  and "Clear all". Phones use a deliberate two-row layout (count line, then Filters left /
+  toggles + sort right) so the widest state ("Filters (1)" + "Most borrowed") fits at 360px;
+  from `sm` up it is one row; sort is 176px on desktop and auto-width on phones.
+- **Filter rail + mobile sheet (`catalog-filter-panel.tsx`):** compacted spacing (`space-y-3.5`
+  sections, `min-h-10` category rows, `p-3` availability card, one-line caption "Only books
+  you can borrow today."); `showReset` prop hides the duplicate reset on desktop (toolbar's
+  "Clear all" is the one reset), mobile sheet keeps "Clear all filters". Desktop card is
+  781px tall vs the 797px sticky container at 1440×900, and 782px with a filter active.
+- **Results, pagination & skeleton:** availability pill compacted to `${available}/${total}
+  available` with the full phrase as `aria-label`; Previous/Next pagination buttons get
+  `min-w-10` so icon-only phone buttons stay 40px targets; `catalog-skeleton.tsx` mirrors the
+  compact rail; `catalog-pagination.tsx` unchanged in flow.
+- **Colophon (`catalog-colophon.tsx`, `public-stats.ts`, `types/index.ts`):** live deep-forest
+  `.grain` band at the page foot with `getPublicFigures()` (live totals: catalogued titles,
+  copies owned, active members, loans in the last 30 days) and a "Browse all titles" link.
+  `catalog/page.tsx` composes hero + browser + Suspense colophon; `catalog/loading.tsx`
+  mirrors the new layout.
+- **Filters hook (`use-catalog-filters.ts`):** added `clearSearch`; per-kind history
+  unchanged (discrete filters `push`, debounced search `replace`).
+
+#### Verification
+- `npx tsc --noEmit` exit 0 · `npm run lint` exit 0 · `npm test` 29/29 (7 suites) ·
+  `npm run build` exit 0 (`✓ Compiled successfully in 10.4s`, `/catalog` dynamic).
+- Headless Chrome CDP harness (`verify-catalog.mjs`, port 9343): `ERRORS []`, all checks
+  pass. 0 horizontal overflow at 1440/1920/390/360; H1 152px Fraunces 500; colophon forest
+  `rgb(31,61,54)` with live figures. Real-mouse tilt writes `5.38deg / 3.75deg`, hover lifts,
+  and clears (`null/null`, transform `none`) on mouse-out; touch events are ignored.
+  Keyboard Tab gives `:focus-visible` with inset ring. Quick look opens/close via Escape,
+  768×766 fits viewport. Filter interactions (rail Fiction → 3 titles, availability toggle,
+  chips, Clear all, search "gatsby" → 1 title + clear X refocuses input), list view
+  persistence, mobile 390 sheet ("Refine the shelf", footer "Show 13 results" → URL
+  `?availability=available`), 360 widest toolbar state fits, 1920 5 columns, and reduced
+  motion (tilt skipped, transitions 0s, animations collapsed, cards opacity 1) all pass.
+- Pagination verified with real public sort (`sort=popular&page=2` → "Most borrowed",
+  page 2 of 3, 18 titles / 4 cards on page 2; Page 1 → clean URL; Next → `page=2`; changing a
+  filter drops `page`). `sort=oldest` is staff-only and correctly falls back to `newest`.
+- Live data grew during the pass (8 → 13 titles; 459 copies / 2 members / 0 loans at final
+  check); numbers in assertions are read live.
+- Screenshots: `after-fold-1440.png`, `after-full-1440.png`, `after-fold-1440-dark.png`,
+  `after-full-1440-dark.png`, `after-fold-390.png`, `after-full-390.png` (plus
+  `verify-*.png` interaction captures) under
+  `C:\Users\shumail\AppData\Local\Temp\opencode\catalog-pass\`.
 - `.env.local` untouched. Unslop attribution carried forward: **unslop by @heydamir** (CC BY 4.0).
 
 ## Hotfix — Cloudinary signed uploads returned 401 `Invalid Signature`

@@ -1,7 +1,12 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getCatalogFacets } from "@/lib/services/books";
 import { getSession } from "@/lib/auth/session";
 import { CatalogBrowser } from "@/components/features/catalog/catalog-browser";
+import {
+  CatalogColophon,
+  CatalogColophonFallback,
+} from "@/components/features/catalog/catalog-colophon";
 
 export const metadata: Metadata = {
   title: "Catalog",
@@ -36,6 +41,10 @@ export const dynamic = "force-dynamic";
  * `getCatalogFacets` can only fail on a database problem, and a catalog with no
  * facets is still a usable catalog — so a failure degrades to an empty panel rather
  * than a 500 that hides the books entirely.
+ *
+ * The colophon ("The collection in figures") is a second, independent server read
+ * behind its own `<Suspense>` boundary: it streams in below the browser and can fail
+ * to an em dash without ever holding up the catalog itself.
  */
 export default async function CatalogPage() {
   const [facets, session] = await Promise.all([
@@ -53,5 +62,14 @@ export default async function CatalogPage() {
     getSession().catch(() => null),
   ]);
 
-  return <CatalogBrowser facets={facets} signedIn={Boolean(session)} />;
+  return (
+    <>
+      <CatalogBrowser facets={facets} signedIn={Boolean(session)} />
+      <div className="container-page pb-16 md:pb-20">
+        <Suspense fallback={<CatalogColophonFallback />}>
+          <CatalogColophon />
+        </Suspense>
+      </div>
+    </>
+  );
 }

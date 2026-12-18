@@ -131,6 +131,18 @@ export function useCatalogFilters() {
     );
   }, [commit]);
 
+  /**
+   * Clear only the search box in one step (the X inside the search field).
+   *
+   * Cancels the pending debounce first, otherwise a keystroke still in flight
+   * would land after the clear and resurrect the query.
+   */
+  const clearSearch = React.useCallback(() => {
+    window.clearTimeout(debounceTimer.current);
+    setDraftState("");
+    commit({ q: undefined }, { history: "replace" });
+  }, [commit]);
+
   /** How many filters are narrowing the results, for the "N filters" badge. */
   const activeCount = [
     q,
@@ -156,6 +168,7 @@ export function useCatalogFilters() {
     activeCount,
     set: commit,
     reset,
+    clearSearch,
   };
 }
 

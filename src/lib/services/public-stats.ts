@@ -3,10 +3,10 @@ import { connectDB } from "@/lib/db";
 import { Book, Loan, User } from "@/models";
 import { listCategories, toCategorySummary } from "@/lib/services/categories";
 import { listBooks } from "@/lib/services/books";
-import type { CategorySummary, PublicStats } from "@/types";
+import type { CategorySummary, PublicFigures, PublicStats } from "@/types";
 
 /**
- * The one read behind the landing page's live figures (F17).
+ * The live figures behind the landing band and the catalog colophon (F17).
  *
  * **Every number is counted in Mongo, not in JavaScript.** Pulling the catalog over the wire to
  * add it up in a loop is the mistake the Unit 17 dashboard avoided, and a landing page that every
@@ -14,7 +14,7 @@ import type { CategorySummary, PublicStats } from "@/types";
  *
  * **`loansThisMonth` is a thirty-day window, not a lifetime total.** A lifetime figure only ever
  * increases, so on a library that has run for years it says nothing about whether the place is
- * alive; the band labels the figure "this month" so the window is never a surprise.
+ * alive; both bands label the figure "this month" so the window is never a surprise.
  */
 
 /** How many covers the hero cluster and the carousel hold without becoming a wall. */
@@ -25,15 +25,18 @@ export const LOAN_STATS_WINDOW_DAYS = 30;
 /** Categories shown before the showcase starts hiding shelves. */
 const SHOWCASE_CATEGORY_LIMIT = 8;
 
-export async function getPublicStats(): Promise<PublicStats> {
-  // Server Components call services directly rather than through `handler()`, so the service
-  // itself opens the shared connection before issuing its reads.
-  await connectDB();
-
+/**
+ * The four aggregate counts in one `Promise.all`.
+ *
+ * Kept private so the landing stats and the catalog colophon cannot drift on what
+ * "copies" or "loans this month" mean. The caller opens the connection first because
+ * `listCategories()` relies on its caller having done so.
+ */
+async function countPublicFigures(): Promise<PublicFigures> {
   const since = new Date();
   since.setDate(since.getDate() - LOAN_STATS_WINDOW_DAYS);
 
-  const [bookAgg, members, loansThisMonth, arrivals, categories] = await Promise.all([
+  const [bookAgg, members, loansThisMonth] = await Promise.all([
     // `$group` rather than two `countDocuments`, because "titles" and "copies" are two sums
     // over one scan.
     Book.aggregate<{ books: number; copies: number }>([
@@ -42,6 +45,32 @@ export async function getPublicStats(): Promise<PublicStats> {
     ]),
     User.countDocuments({ role: "member", status: "active" }),
     Loan.countDocuments({ issuedAt: { $gte: since } }),
+  ]);
+
+  return {
+    books: bookAgg[0]?.books ?? 0,
+    copies: bookAgg[0]?.copies ?? 0,
+    members,
+    loansThisMonth,
+  };
+}
+
+/** Just the four figures, for surfaces that do not need the arrivals or categories. */
+export async function getPublicFigures(): Promise<PublicFigures> {
+  // Services are called directly from Server Components, so the service opens the
+  // shared connection itself rather than assuming a handler already ran.
+  await connectDB();
+  return countPublicFigures();
+}
+
+export async function getPublicStats(): Promise<PublicStats> {
+  // Server Components call services directly rather than through `handler()`, so the service
+  // itself opens the shared connection before issuing its reads. `listCategories()` below
+  // does not connect on its own, so this await must stay ahead of the `Promise.all`.
+  await connectDB();
+
+  const [figures, arrivals, categories] = await Promise.all([
+    countPublicFigures(),
     // `userId` is deliberately omitted. This list is rendered for signed-out visitors on the
     // landing page, so every heart would be unsaved (invariant 3: no member id, ever, from a
     // public read).
@@ -50,10 +79,7 @@ export async function getPublicStats(): Promise<PublicStats> {
   ]);
 
   return {
-    books: bookAgg[0]?.books ?? 0,
-    copies: bookAgg[0]?.copies ?? 0,
-    members,
-    loansThisMonth,
+    ...figures,
     newArrivals: arrivals.items,
     categories: categories.map(toCategorySummary),
   };

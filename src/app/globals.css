@@ -734,6 +734,151 @@
 }
 
 /* ==========================================================================
+   Catalog pass — Shelf Hero (3D book objects on plinths)
+   ==========================================================================
+   Each catalog cover is a closed hardcover box built from three CSS faces:
+   the front cover (translated to the half-depth), the fore-edge page block
+   on the right, and the cloth spine on the left. The pointer tilt hook writes
+   `--tilt-x` / `--tilt-y` straight to the DOM (no React render per frame) and
+   never runs for touch or reduced motion. */
+
+.book-persp {
+  perspective: 1100px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .book-persp {
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .book-persp:hover {
+    transform: translateY(-4px);
+  }
+}
+
+.book3d {
+  --book-depth: 20px;
+  --book-half: calc(var(--book-depth) / 2);
+  --rest-turn: -8deg;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  transform-style: preserve-3d;
+  transform: rotateY(calc(var(--rest-turn) + var(--tilt-y, 0deg)))
+    rotateX(var(--tilt-x, 0deg));
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.book3d--sm {
+  --book-depth: 12px;
+  --rest-turn: -10deg;
+}
+
+.book3d--lg {
+  --book-depth: 26px;
+  --rest-turn: -8deg;
+}
+
+.book3d__cover {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform: translateZ(var(--book-half));
+  border-radius: 3px 6px 6px 3px;
+  box-shadow:
+    0 18px 28px -16px rgb(20 16 10 / 0.5),
+    0 4px 8px -4px rgb(20 16 10 / 0.28);
+}
+
+/* Fore-edge page block on the right face. Warm paper stays warm in both
+   themes, like a real closed book. */
+.book3d__pages {
+  position: absolute;
+  top: 1.5%;
+  left: 100%;
+  width: var(--book-depth);
+  height: 97%;
+  transform-origin: left center;
+  transform: translateZ(var(--book-half)) rotateY(90deg);
+  border-radius: 0 2px 2px 0;
+  background:
+    linear-gradient(
+      to bottom,
+      rgb(28 25 23 / 0.16),
+      transparent 12%,
+      transparent 86%,
+      rgb(28 25 23 / 0.22)
+    ),
+    repeating-linear-gradient(
+      90deg,
+      #f4ead7 0 1px,
+      #d8c8a9 1px 2px,
+      #efe2ca 2px 3px
+    );
+  box-shadow: inset 0 0 6px rgb(28 25 23 / 0.14);
+}
+
+/* Cloth spine on the left face, revealed on the positive side of the tilt. */
+.book3d__spine {
+  position: absolute;
+  top: 1.5%;
+  right: 100%;
+  width: var(--book-depth);
+  height: 97%;
+  transform-origin: right center;
+  transform: translateZ(var(--book-half)) rotateY(-90deg);
+  border-radius: 2px 0 0 2px;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(20 16 10 / 0.5),
+      rgb(20 16 10 / 0.12) 42%,
+      rgb(255 255 255 / 0.08) 72%,
+      rgb(20 16 10 / 0.35)
+    ),
+    linear-gradient(180deg, #2a2520, #1a1713);
+}
+
+.book-shadow {
+  position: absolute;
+  inset-inline: 6%;
+  bottom: -12px;
+  height: 16px;
+  border-radius: 9999px;
+  background: rgb(20 16 10 / 0.34);
+  filter: blur(8px);
+  pointer-events: none;
+  transition:
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .book-persp:hover .book-shadow {
+    opacity: 0.7;
+    transform: scale(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-persp,
+  .book-persp:hover {
+    transform: none !important;
+  }
+
+  .book-persp,
+  .book-persp:hover .book-shadow,
+  .book3d {
+    transition: none !important;
+  }
+
+  .book-persp:hover .book-shadow {
+    transform: none !important;
+  }
+}
+
+/* ==========================================================================
    Utilities
    ========================================================================== */
 
