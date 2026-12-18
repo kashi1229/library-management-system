@@ -1,187 +1,160 @@
-"use client";
-
 import Link from "next/link";
-import { motion, type Variants } from "motion/react";
-import { ArrowRight, BookMarked, CheckCircle2, Clock, UserPlus } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
-import { CoverStack } from "@/components/features/marketing/cover-stack";
+import { ArrowRight } from "lucide-react";
 import { HeroSearch } from "@/components/features/marketing/hero-search";
-import { LandingAtmosphere } from "@/components/features/marketing/landing-atmosphere";
-import { motionTokens, transitions } from "@/lib/motion";
-import { usePrefersReducedMotion } from "@/hooks/use-motion-variants";
+import { HeroShelf } from "@/components/features/marketing/hero-shelf";
 import { ROUTES } from "@/lib/constants";
 import type { CatalogBook } from "@/types";
 
-const HEADLINE = ["Every", "story,", "within", "reach."];
-
-const PILLARS = [
-  { icon: CheckCircle2, label: "Real-time Availability" },
-  { icon: Clock, label: "FIFO Hold Priority" },
-  { icon: BookMarked, label: "1-Click Loan Renewals" },
+/**
+ * Hero — the reading room's opening spread, rebuilt from Folio's giant serif
+ * wordmark over a diagonal shelf of real books.
+ *
+ * The kicker, the live `libraryName` wordmark, the italic tagline, the search
+ * and the shelf all render from server data: figures are `getPublicStats()`
+ * and the shelf is the newest accessions, each wearing its real Cloudinary
+ * jacket (or generated plate). The accession slip beside the shelf previews
+ * whichever book is hovered or focused.
+ *
+ * The entrance stays CSS-only (`.hero-rise`), so the wordmark paints at first
+ * paint before any JavaScript; the shelf's pointer wave is the one client
+ * enhancement and stays off for touch and reduced motion.
+ */
+const CONTENTS = [
+  { href: "#figures", label: "Figures" },
+  { href: "#shelves", label: "Shelves" },
+  { href: "#accessions", label: "Accessions" },
+  { href: "#membership", label: "Membership" },
 ] as const;
 
-/**
- * Newly engineered industrial-grade Hero component.
- *
- * Combines:
- * - Editorial Fraunces headline with staggered character-safe word reveal.
- * - Live campus status badge with pulsing operational indicator.
- * - Live catalog search engine with instant combobox suggestions.
- * - Interactive 3D floating physical book cluster with tilt physics.
- * - Distinct, accessible CTA buttons with tactile micro-interactions.
- */
 export function Hero({
-  covers,
   libraryName,
+  books,
+  figures,
 }: {
-  covers: CatalogBook[];
   libraryName: string;
+  books: CatalogBook[];
+  figures: { books: number; copies: number; members: number };
 }) {
-  const reduced = usePrefersReducedMotion();
-
-  const container: Variants = {
-    hidden: {},
-    visible: {
-      transition: reduced
-        ? { staggerChildren: 0, delayChildren: 0 }
-        : { staggerChildren: 0.08, delayChildren: 0.04 },
-    },
-  };
-
-  const rise: Variants = {
-    hidden: { opacity: 0, y: reduced ? 0 : motionTokens.distance.md },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: reduced ? transitions.fast : transitions.slow,
-    },
-  };
-
   return (
-    <section className="relative isolate overflow-hidden border-b border-border">
-      <LandingAtmosphere />
+    <section className="grain relative overflow-hidden border-b border-border">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(58%_44%_at_84%_0%,var(--accent-soft),transparent_72%)] opacity-70"
+      />
 
-      <motion.div
-        className="container-page grid items-center gap-12 py-16 sm:py-20 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-14 lg:py-24"
-        variants={container}
-        initial="hidden"
-        animate="visible"
-      >
-        <div className="min-w-0">
-          {/* Live Campus Circulation Indicator */}
-          <motion.div variants={rise} className="inline-flex items-center gap-2">
-            <span className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-surface/85 px-3.5 py-1.5 text-caption font-medium tracking-wide text-foreground shadow-sm backdrop-blur-md">
-              <span className="relative flex size-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
-                <span className="relative inline-flex size-2 rounded-full bg-success" />
-              </span>
-              <span className="text-muted-foreground">{libraryName} Circulation</span>
-              <span className="text-border">|</span>
-              <span className="font-semibold text-accent-ink">Campus Active</span>
-            </span>
-          </motion.div>
+      {/* Running head: where we are, and what is on the page. */}
+      <div className="relative border-b border-border">
+        <div className="container-page flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2.5">
+          <p className="text-small text-muted-foreground">
+            University library catalog and circulation
+          </p>
+          <nav aria-label="Page contents">
+            <ul className="flex flex-wrap items-center gap-x-0.5 gap-y-1">
+              {CONTENTS.map((item, index) => (
+                <li key={item.href} className="flex items-center">
+                  <a
+                    href={item.href}
+                    className="relative inline-flex min-h-9 items-center rounded-full px-1.5 text-small text-muted-foreground transition-colors after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45 sm:px-2.5"
+                  >
+                    {item.label}
+                  </a>
+                  {index < CONTENTS.length - 1 ? (
+                    <span aria-hidden="true" className="text-border">
+                      ·
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </div>
 
-          {/* Master Fraunces Headline */}
-          <h1 className="mt-6 font-display text-hero font-semibold leading-[1.04] tracking-[-0.03em] text-balance text-foreground">
-            {HEADLINE.map((word, index) => (
-              <span
-                key={word}
-                className="inline-block overflow-hidden pb-[0.12em] align-bottom"
-              >
-                <motion.span
-                  className="inline-block"
-                  variants={rise}
-                  transition={
-                    reduced
-                      ? transitions.fast
-                      : { ...transitions.slow, delay: index * 0.06 }
-                  }
-                >
-                  {word}
-                  {index < HEADLINE.length - 1 ? "\u00A0" : ""}
-                </motion.span>
-              </span>
-            ))}
-          </h1>
+      <div className="container-page pt-6 pb-6 sm:pt-7 lg:pt-7 lg:pb-8">
+        <p
+          className="hero-rise inline-flex items-center gap-2 rounded-full border border-border bg-surface/70 px-3.5 py-1.5 text-caption font-medium text-muted-foreground backdrop-blur-sm"
+          style={{ animationDelay: "40ms" }}
+        >
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
+          University library · Catalog &amp; circulation
+        </p>
 
-          {/* Editorial Subcopy */}
-          <motion.p
-            variants={rise}
-            className="mt-6 max-w-xl text-pretty text-body text-muted-foreground md:text-lg"
+        <h1
+          className="hero-rise mt-4 text-balance font-display text-[clamp(3.25rem,12.6vw,13rem)] leading-[0.84] font-medium tracking-[-0.04em] text-foreground"
+          style={{ animationDelay: "90ms" }}
+        >
+          {libraryName}
+          <span className="sr-only">
+            {" "}
+            — the university library, from catalog to return
+          </span>
+        </h1>
+
+        <div className="mt-5 grid gap-6 lg:mt-6 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:items-end lg:gap-16">
+          <div
+            className="hero-rise min-w-0"
+            style={{ animationDelay: "160ms" }}
           >
-            A college library catalog, circulation desk, reservation queue, and fine
-            ledger in one cohesive workspace. Search physical stacks, place smart holds,
-            and manage reading lists effortlessly.
-          </motion.p>
+            <p className="max-w-[19ch] font-display text-[clamp(1.8rem,3.1vw,2.75rem)] leading-[1.07] font-normal tracking-[-0.02em] text-foreground">
+              The library,
+              <br />
+              <em className="italic text-accent-ink">from catalog to return.</em>
+            </p>
+            <p className="mt-3 max-w-md text-pretty text-small text-muted-foreground sm:text-body">
+              Search the catalog, borrow from the desk, and keep every hold,
+              renewal, and fine in one place.
+            </p>
+          </div>
 
-          {/* Interactive Catalog Combobox */}
-          <motion.div variants={rise} className="mt-8">
-            <HeroSearch />
-          </motion.div>
-
-          {/* Action CTAs */}
-          <motion.div
-            variants={rise}
-            className="mt-8 flex flex-col gap-3.5 sm:flex-row sm:items-center"
+          <div
+            className="hero-rise min-w-0"
+            style={{ animationDelay: "230ms" }}
           >
-            <motion.div
-              whileHover={reduced ? undefined : { y: -2 }}
-              whileTap={reduced ? undefined : { scale: 0.98 }}
-            >
+            <HeroSearch className="max-w-none" />
+
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-small text-muted-foreground">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span
+                  aria-hidden="true"
+                  className="size-1.5 rounded-full bg-success"
+                />
+                <span className="tabular-nums">
+                  {figures.books.toLocaleString("en-US")} titles
+                </span>
+                <span aria-hidden="true" className="text-border">
+                  ·
+                </span>
+                <span className="tabular-nums">
+                  {figures.copies.toLocaleString("en-US")} copies
+                </span>
+                <span aria-hidden="true" className="text-border">
+                  ·
+                </span>
+                <span className="tabular-nums">
+                  {figures.members.toLocaleString("en-US")} members
+                </span>
+              </p>
               <Link
                 href={ROUTES.catalog}
-                className={buttonVariants({
-                  size: "lg",
-                  className: "shadow-md hover:shadow-lg transition-all",
-                })}
+                className="group inline-flex min-h-11 items-center gap-1.5 rounded-full font-medium text-accent-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
               >
-                Browse the catalog
-                <ArrowRight aria-hidden="true" className="size-4" />
+                Browse the full catalog
+                <ArrowRight
+                  aria-hidden="true"
+                  className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none"
+                />
               </Link>
-            </motion.div>
-
-            <motion.div
-              whileHover={reduced ? undefined : { y: -2 }}
-              whileTap={reduced ? undefined : { scale: 0.98 }}
-            >
-              <Link
-                href={ROUTES.register}
-                className={buttonVariants({
-                  size: "lg",
-                  variant: "outline",
-                  className:
-                    "border-border/90 bg-surface/80 hover:bg-muted shadow-sm transition-all",
-                })}
-              >
-                <UserPlus aria-hidden="true" className="size-4 text-accent" />
-                Create member account
-              </Link>
-            </motion.div>
-          </motion.div>
-
-          {/* Key Assurance Badges */}
-          <motion.div
-            variants={rise}
-            className="mt-8 flex flex-wrap items-center gap-y-2 gap-x-6 border-t border-border/80 pt-5 text-caption text-muted-foreground"
-          >
-            {PILLARS.map((pillar) => (
-              <span key={pillar.label} className="inline-flex items-center gap-1.5 font-medium">
-                <pillar.icon className="size-3.5 text-accent-ink" aria-hidden="true" />
-                <span>{pillar.label}</span>
-              </span>
-            ))}
-          </motion.div>
+            </div>
+          </div>
         </div>
 
-        {/* 3D Physical Book Cluster */}
-        <motion.div
-          variants={rise}
-          className="min-w-0 lg:ps-4"
-          transition={reduced ? transitions.fast : { duration: 0.6 }}
+        <div
+          className="hero-rise mt-6"
+          style={{ animationDelay: "300ms" }}
         >
-          <CoverStack books={covers} />
-        </motion.div>
-      </motion.div>
+          <HeroShelf books={books} />
+        </div>
+      </div>
     </section>
   );
 }

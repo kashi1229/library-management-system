@@ -1,125 +1,111 @@
-import { Activity, BookMarked, Clock, Library, Receipt } from "lucide-react";
-import { CountUp } from "@/components/common/count-up";
-import { Reveal } from "@/components/features/marketing/reveal";
+import { ChapterHead } from "@/components/features/marketing/chapter";
+import type { LandingPolicy } from "@/components/features/marketing/policy";
+import { cn } from "@/lib/utils";
 
 /**
- * Industrial-grade stats milestone showcase.
+ * §01 — The collection in figures.
  *
- * Displays live, authenticated database statistics:
- * 1. Catalogued book titles and physical shelf copies.
- * 2. Registered active student and faculty member accounts.
- * 3. 30-day circulating loan velocity.
- * 4. Automated 48-hour reservation hold window.
+ * The four live figures as the page's one full-bleed colour moment: deep forest
+ * in both themes, with warm paper ink on it and a fine grain over the cloth.
+ * The band tokens are fixed rather than mapped to `primary`, because `primary`
+ * flips to a light sage at night and would turn this into a bright mint slab.
  *
- * Designed with concentric radius cards, tabular numeral alignment,
- * subtle top accent glow lines, and smooth scroll reveal.
+ * Every figure is read from `getPublicStats()` or from Settings, so nothing here
+ * is invented for the layout. No count-up animation: the numbers are printed
+ * when the page arrives in light Fraunces numerals.
  */
 export function StatsBand({
   books,
   copies,
   members,
   loansThisMonth,
+  policy,
 }: {
   books: number;
   copies: number;
   members: number;
   loansThisMonth: number;
+  policy: LandingPolicy;
 }) {
-  const figures = [
+  const rows = [
     {
-      label: "Catalog Titles",
-      value: books,
-      suffix: "",
-      detail: `${copies.toLocaleString("en-US")} total shelf copies`,
-      Icon: Library,
+      label: "Catalogued titles",
+      figure: books.toLocaleString("en-US"),
+      note: `${copies.toLocaleString("en-US")} copies in the collection`,
     },
     {
-      label: "Active Members",
-      value: members,
-      suffix: "",
-      detail: "Registered student & faculty borrowers",
-      Icon: BookMarked,
+      label: "Registered members",
+      figure: members.toLocaleString("en-US"),
+      note: "active member accounts",
     },
     {
-      label: "Monthly Circulation",
-      value: loansThisMonth,
-      suffix: "",
-      detail: "Loans processed in the past 30 days",
-      Icon: Receipt,
+      label: "Loans this month",
+      figure: loansThisMonth.toLocaleString("en-US"),
+      note: "issued in the last 30 days",
     },
     {
-      label: "Hold Guarantee",
-      value: 48,
-      suffix: "h",
-      detail: "Copy held for pickup upon return",
-      Icon: Clock,
+      label: "Hold pickup window",
+      figure: `${policy.reservationHoldHours}h`,
+      note: "a ready hold waits this long",
     },
   ];
 
   return (
     <section
-      aria-labelledby="stats-heading"
-      className="relative border-b border-border bg-muted/40 py-12 md:py-16"
+      id="figures"
+      aria-labelledby="figures-heading"
+      className="grain relative scroll-mt-24 overflow-hidden border-b border-band-line bg-band text-band-foreground"
     >
-      <div className="container-page space-y-8">
-        {/* Header Eyebrow with real-time audit note */}
-        <Reveal className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-5">
-          <div className="flex items-center gap-2 text-caption font-semibold tracking-wider text-muted-foreground uppercase">
-            <Activity className="size-4 text-success" aria-hidden="true" />
-            <span>Circulation Health & Key Metrics</span>
-          </div>
-          <span className="text-caption text-muted-foreground">
-            Directly synced with library catalog
-          </span>
-        </Reveal>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-8 right-1 font-display text-[clamp(12rem,26vw,24rem)] leading-none font-light tracking-[-0.05em] text-band-foreground/[0.055] select-none md:-top-16 md:right-8"
+      >
+        01
+      </span>
 
-        <h2 id="stats-heading" className="sr-only">
-          Library statistics and circulation velocity
-        </h2>
-
-        {/* 4-Column Metric Grid */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {figures.map(({ label, value, suffix, detail, Icon }, index) => (
-            <Reveal
-              key={label}
-              delay={index * 0.07}
-              className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-border/80 bg-surface/90 p-5 shadow-soft transition-all duration-200 hover:-translate-y-1 hover:border-accent/40 hover:shadow-lift"
-            >
-              {/* Subtle top indicator bar */}
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-0.5 bg-accent/40 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-              />
-
-              <div className="flex items-start justify-between gap-3">
-                <span
-                  aria-hidden="true"
-                  className="grid size-11 place-items-center rounded-lg bg-accent-soft text-accent-ink transition-transform duration-200 group-hover:scale-105"
-                >
-                  <Icon strokeWidth={1.75} className="size-5" />
-                </span>
-
-                <span className="text-caption font-mono text-[11px] text-muted-foreground">
-                  0{index + 1}
-                </span>
-              </div>
-
-              <div className="mt-6">
-                <p className="font-display text-3xl font-bold tracking-tight text-foreground tabular-nums sm:text-4xl">
-                  <CountUp value={value} />
-                  {suffix ? <span className="text-accent text-2xl font-normal ml-0.5">{suffix}</span> : null}
-                </p>
-
-                <p className="mt-1.5 text-small font-semibold text-foreground">
-                  {label}
-                </p>
-                <p className="mt-0.5 text-caption text-muted-foreground leading-relaxed">
-                  {detail}
-                </p>
-              </div>
-            </Reveal>
-          ))}
+      <div className="container-page relative py-16 md:py-24">
+        <div data-reveal>
+          <ChapterHead
+            as="h2"
+            number="01"
+            tone="inverse"
+            aside="Live totals · 30-day loan window"
+          >
+            <span id="figures-heading">The collection in figures</span>
+          </ChapterHead>
         </div>
+
+        <dl className="mt-10 grid grid-cols-2 border-t border-band-line md:mt-14 md:grid-cols-4">
+          {rows.map((row, index) => (
+            <div
+              key={row.label}
+              data-reveal
+              className={cn(
+                "min-w-0 py-7 md:py-10",
+                index % 2 === 0 ? "pr-4 md:pr-6" : "pl-5 md:pl-8",
+                index >= 2 && "border-t border-band-line md:border-t-0",
+                index % 2 === 1 && "border-l border-band-line",
+                index > 0 && "md:border-l md:pl-8",
+                index === 0 && "md:pr-8 md:pl-0",
+              )}
+            >
+              <dt className="text-small text-band-muted">{row.label}</dt>
+              <dd className="mt-3 font-display text-[clamp(3.25rem,6vw,5.5rem)] leading-[0.9] font-light tracking-[-0.03em] tabular-nums">
+                {row.figure}
+              </dd>
+              <p className="mt-3 max-w-[24ch] text-small text-band-muted">
+                {row.note}
+              </p>
+            </div>
+          ))}
+        </dl>
+
+        <p
+          data-reveal
+          className="mt-10 border-t border-band-line pt-4 text-small text-band-muted"
+        >
+          Figures read live from the circulation database.
+        </p>
       </div>
     </section>
   );

@@ -29,6 +29,10 @@ AGENTS.md
 .DS_Store
 *.pem
 
+# agent-harness workspace folders (skills, session plans) — tooling, not app code
+/.opencode/
+/.claude/
+
 # debug
 npm-debug.log*
 yarn-debug.log*

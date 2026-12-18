@@ -3,23 +3,31 @@ import { getPublicStats, pickShowcaseCategories } from "@/lib/services/public-st
 import { getSettings } from "@/lib/services/settings";
 import { Hero } from "@/components/features/marketing/hero";
 import { StatsBand } from "@/components/features/marketing/stats-band";
-import { CategoryShowcase } from "@/components/features/marketing/category-showcase";
+import { ShelfIndex } from "@/components/features/marketing/shelf-index";
 import { NewArrivals } from "@/components/features/marketing/new-arrivals";
-import { HowItWorks } from "@/components/features/marketing/how-it-works";
-import { PlatformHighlights } from "@/components/features/marketing/platform-highlights";
-import { LibraryQuote } from "@/components/features/marketing/library-quote";
-import { CtaBand } from "@/components/features/marketing/cta-band";
+import { CirculationSteps } from "@/components/features/marketing/circulation-steps";
+import { SystemIndex } from "@/components/features/marketing/system-index";
+import { Epigraph } from "@/components/features/marketing/epigraph";
+import { MembershipBand } from "@/components/features/marketing/membership-band";
 import { ScrollProgress } from "@/components/features/marketing/scroll-progress";
 import { BackToTop } from "@/components/features/marketing/back-to-top";
+import { ScrollReveal } from "@/components/features/marketing/scroll-reveal";
+import { toLandingPolicy } from "@/components/features/marketing/policy";
 import type { PublicStats } from "@/types";
 
 export const metadata: Metadata = {
   title: "Athenaeum — Academic Library Management System",
   description:
-    "A university library catalog, circulation desk, reservation queue, and fine ledger in one unified system. Search, borrow, reserve, and return with effortless grace.",
+    "The university library catalog and circulation desk: search the collection, place holds, renew loans, and keep every fine in one ledger.",
+  /** The root template's `title` does not flow into `og:title` — OpenGraph is its own
+   *  namespace, so the landing repeats itself here rather than publishing the wrong
+   *  headline in a share preview. */
+  openGraph: {
+    title: "Athenaeum — Academic Library Management System",
+    description:
+      "The university library catalog and circulation desk: search the collection, place holds, renew loans, and keep every fine in one ledger.",
+  },
 };
-
-const HERO_COVERS = 6;
 
 const EMPTY_STATS: PublicStats = {
   books: 0,
@@ -32,6 +40,17 @@ const EMPTY_STATS: PublicStats = {
 
 export const dynamic = "force-dynamic";
 
+/**
+ * The landing, in the "Front Matter" voice (spec 23): the page reads as the
+ * library's own publication — a monumental opening, numbered chapters bounded
+ * by hairlines, and exactly two full-bleed colour moments (the forest figures
+ * band and the accent-tinted close) that give it a spine.
+ *
+ * Every section renders from the same `getPublicStats()` read — the live
+ * database is the design material — and everything below the hero is a server
+ * component: the page hydrates nothing except the search, the shelf carousel
+ * and the two rAF scroll utilities. There is no framer-motion on this page.
+ */
 export default async function LandingPage() {
   const [stats, settings] = await Promise.all([
     getPublicStats().catch(() => EMPTY_STATS),
@@ -40,23 +59,30 @@ export default async function LandingPage() {
 
   const showcase = pickShowcaseCategories(stats.categories);
   const libraryName = settings?.libraryName ?? "Athenaeum";
+  const policy = toLandingPolicy(settings);
 
   return (
     <>
       <ScrollProgress />
-      <Hero covers={stats.newArrivals.slice(0, HERO_COVERS)} libraryName={libraryName} />
+      <ScrollReveal />
+      <Hero
+        libraryName={libraryName}
+        books={stats.newArrivals}
+        figures={{ books: stats.books, copies: stats.copies, members: stats.members }}
+      />
       <StatsBand
         books={stats.books}
         copies={stats.copies}
         members={stats.members}
         loansThisMonth={stats.loansThisMonth}
+        policy={policy}
       />
-      <CategoryShowcase categories={showcase.categories} hidden={showcase.hidden} />
+      <ShelfIndex categories={showcase.categories} hidden={showcase.hidden} />
       <NewArrivals books={stats.newArrivals} />
-      <HowItWorks />
-      <PlatformHighlights />
-      <LibraryQuote />
-      <CtaBand />
+      <CirculationSteps policy={policy} />
+      <SystemIndex />
+      <Epigraph />
+      <MembershipBand libraryName={libraryName} policy={policy} />
       <BackToTop />
     </>
   );

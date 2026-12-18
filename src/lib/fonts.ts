@@ -11,6 +11,7 @@ import { Fraunces, Inter, JetBrains_Mono } from "next/font/google";
 export const fontDisplay = Fraunces({
   variable: "--font-display",
   subsets: ["latin"],
+  style: ["normal", "italic"],
   display: "swap",
 });
 

@@ -19,24 +19,32 @@ import type { CatalogFacets } from "@/types";
 import type { CatalogFilters } from "@/hooks/use-catalog-filters";
 
 /**
- * The catalog filter panel (F5), rendered identically in the desktop sticky column
- * and in the mobile bottom sheet.
+ * The catalog filter panel (F5), rendered identically in the desktop sticky
+ * column and in the mobile bottom sheet.
  *
- * One component with two hosts, so the two cannot drift — the same reasoning as the
- * staff table's table/cards. It is presentational: every change goes through the
- * `filters` handle, which owns the URL.
+ * One component with two hosts, so the two cannot drift. It is presentational:
+ * every change goes through the `filters` handle, which owns the URL.
  *
- * Category counts are shown but deliberately **not** recomputed as other filters
- * change. A facet that renumbers itself while you narrow a search reads as options
- * disappearing, which feels broken even when it is arithmetically honest.
+ * Category counts are shown but deliberately **not** recomputed as other
+ * filters change — a facet that renumbers itself while you narrow a search
+ * reads as options disappearing. Sections carry small mono numerals in the
+ * catalog's editorial voice; the real labels stay accessible through legends
+ * and label associations.
  */
 export function CatalogFilterPanel({
   filters,
   facets,
+  showReset = true,
   className,
 }: {
   filters: CatalogFilters;
   facets: CatalogFacets;
+  /**
+   * The mobile sheet shows the reset button; the desktop column already has
+   * the same action in the toolbar's active-filter receipt row, and a second
+   * one would push the card past a 900px viewport whenever a filter is on.
+   */
+  showReset?: boolean;
   className?: string;
 }) {
   // Year inputs are strings while being typed; "" means "no bound".
@@ -71,18 +79,19 @@ export function CatalogFilterPanel({
     filters.set({ yearFrom, yearTo });
   };
 
+  const totalTitles = facets.categories.reduce((sum, category) => sum + category.count, 0);
+
   return (
-    <div className={cn("space-y-6", className)}>
+    <div className={cn("space-y-3.5", className)}>
       {/* ------------------------------ Categories ----------------------------- */}
-      <fieldset className="space-y-2.5">
-        <legend className="text-caption font-semibold tracking-wide text-muted-foreground uppercase">
-          Category
-        </legend>
+      <fieldset className="space-y-2">
+        <legend className="sr-only">Category</legend>
+        <SectionHead number="01" label="Category" />
 
         <div className="space-y-0.5">
           <CategoryOption
             label="All categories"
-            count={facets.categories.reduce((sum, c) => sum + c.count, 0)}
+            count={totalTitles}
             active={!filters.category}
             onSelect={() => filters.set({ category: undefined })}
           />
@@ -107,41 +116,39 @@ export function CatalogFilterPanel({
       <Separator />
 
       {/* ----------------------------- Availability ---------------------------- */}
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between gap-3">
-          <label htmlFor="catalog-available" className="text-small font-medium text-foreground">
-            Available now
-          </label>
-          <Switch
-            id="catalog-available"
-            checked={filters.availability === "available"}
-            onCheckedChange={(checked) =>
-              filters.set({ availability: checked ? "available" : undefined })
-            }
-          />
+      <div className="space-y-2">
+        <SectionHead number="02" label="Availability" />
+        <div className="space-y-2 rounded-2xl border border-border bg-muted/40 p-3">
+          <div className="flex items-center justify-between gap-3">
+            <label htmlFor="catalog-available" className="text-small font-medium text-foreground">
+              Available now
+            </label>
+            <Switch
+              id="catalog-available"
+              checked={filters.availability === "available"}
+              onCheckedChange={(checked) =>
+                filters.set({ availability: checked ? "available" : undefined })
+              }
+            />
+          </div>
+          <p className="text-caption text-muted-foreground">
+            Only books you can borrow today.
+          </p>
         </div>
-        <p className="text-caption text-muted-foreground">
-          Only books with a copy you could borrow today.
-        </p>
       </div>
 
       <Separator />
 
       {/* ------------------------------- Language ------------------------------ */}
-      <div className="space-y-2.5">
-        <label
-          htmlFor="catalog-language"
-          className="text-caption font-semibold tracking-wide text-muted-foreground uppercase"
-        >
-          Language
-        </label>
+      <div className="space-y-2">
+        <SectionHead number="03" label="Language" htmlFor="catalog-language" />
         <Select
           value={filters.language || "all"}
           onValueChange={(value) =>
             filters.set({ language: value === "all" ? undefined : value })
           }
         >
-          <SelectTrigger id="catalog-language" className="w-full">
+          <SelectTrigger id="catalog-language" className="w-full rounded-xl">
             <SelectValue placeholder="Any language" />
           </SelectTrigger>
           <SelectContent>
@@ -158,10 +165,9 @@ export function CatalogFilterPanel({
       <Separator />
 
       {/* ------------------------------ Year range ----------------------------- */}
-      <fieldset className="space-y-2.5">
-        <legend className="text-caption font-semibold tracking-wide text-muted-foreground uppercase">
-          Year
-        </legend>
+      <fieldset className="space-y-2">
+        <legend className="sr-only">Publication year</legend>
+        <SectionHead number="04" label="Year" />
         <div className="flex items-center gap-2">
           <Input
             type="number"
@@ -173,7 +179,7 @@ export function CatalogFilterPanel({
             value={fromInput}
             onChange={(event) => setFromInput(event.target.value)}
             onBlur={() => commitYears(fromInput, toInput)}
-            className="h-10 font-mono text-code"
+            className="h-11 rounded-xl font-mono text-code"
           />
           <span aria-hidden="true" className="text-caption text-muted-foreground">
             to
@@ -188,7 +194,7 @@ export function CatalogFilterPanel({
             value={toInput}
             onChange={(event) => setToInput(event.target.value)}
             onBlur={() => commitYears(fromInput, toInput)}
-            className="h-10 font-mono text-code"
+            className="h-11 rounded-xl font-mono text-code"
           />
         </div>
         <p className="text-caption text-muted-foreground">
@@ -196,8 +202,13 @@ export function CatalogFilterPanel({
         </p>
       </fieldset>
 
-      {filters.activeCount > 0 ? (
-        <Button variant="outline" size="sm" onClick={filters.reset} className="w-full">
+      {showReset && filters.activeCount > 0 ? (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={filters.reset}
+          className="w-full rounded-full"
+        >
           <RotateCcw className="size-3.5" aria-hidden="true" />
           Clear all filters
         </Button>
@@ -206,12 +217,47 @@ export function CatalogFilterPanel({
   );
 }
 
+/** Small mono section numeral + sentence-case label. */
+function SectionHead({
+  number,
+  label,
+  htmlFor,
+}: {
+  number: string;
+  label: string;
+  /** When set, renders a real `<label>` bound to the control. */
+  htmlFor?: string;
+}) {
+  const content = (
+    <>
+      <span aria-hidden="true" className="font-mono text-caption tabular-nums text-muted-foreground">
+        {number}
+      </span>
+      <span className="text-small font-medium text-foreground">{label}</span>
+    </>
+  );
+
+  if (htmlFor) {
+    return (
+      <label htmlFor={htmlFor} className="flex items-baseline gap-2.5">
+        {content}
+      </label>
+    );
+  }
+
+  return (
+    <p aria-hidden="true" className="flex items-baseline gap-2.5">
+      {content}
+    </p>
+  );
+}
+
 /**
  * One category row.
  *
- * The whole row is a `<button>` with `aria-pressed`, so it is reachable by keyboard
- * and announces its own selected state. The check mark is a second, non-colour cue —
- * selection must not be conveyed by the accent tint alone.
+ * The whole row is a `<button>` with `aria-pressed`, so it is reachable by
+ * keyboard and announces its own selected state. The check mark is a second,
+ * non-colour cue — selection must not be conveyed by the accent tint alone.
  */
 function CategoryOption({
   label,
@@ -234,9 +280,11 @@ function CategoryOption({
       onClick={onSelect}
       aria-pressed={active}
       className={cn(
-        "flex min-h-10 w-full items-center gap-2.5 rounded-md px-2 text-left text-small transition-colors",
-        "hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/45 focus-visible:outline-none",
-        active ? "bg-muted font-medium text-foreground" : "text-muted-foreground",
+        "flex min-h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-small transition-colors",
+        "focus-visible:ring-[3px] focus-visible:ring-ring/45 focus-visible:outline-none",
+        active
+          ? "bg-accent-soft font-medium text-accent-ink"
+          : "text-muted-foreground hover:bg-muted hover:text-foreground",
       )}
     >
       {icon && color ? (
@@ -248,7 +296,10 @@ function CategoryOption({
       ) : (
         <span
           aria-hidden="true"
-          className="size-6 shrink-0 rounded-[4px] bg-muted"
+          className={cn(
+            "size-6 shrink-0 rounded-[4px]",
+            active ? "bg-accent/25" : "bg-muted",
+          )}
         />
       )}
 

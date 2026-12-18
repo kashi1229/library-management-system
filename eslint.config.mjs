@@ -56,6 +56,14 @@ const eslintConfig = defineConfig([
      * survives several units. The QA folder must never be the reason `npm run lint` is red.
      */
     "qa17/**",
+    /*
+     * Agent-harness workspace folders. `.opencode/` holds skill scripts (CommonJS,
+     * console-printing) that ship with the coding tool, not with the app; `.claude/`
+     * holds session plans. Neither is code anyone will ever ship, so neither may
+     * turn `npm run lint` red — same reasoning as the qa17 exclusion above.
+     */
+    ".opencode/**",
+    ".claude/**",
   ]),
 ]);
 

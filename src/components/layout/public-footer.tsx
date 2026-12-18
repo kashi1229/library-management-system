@@ -34,7 +34,9 @@ const COLUMNS = [
 ] as const;
 
 /**
- * Three-column footer (ui-context.md §Layout Patterns).
+ * Three-column footer (ui-context.md §Layout Patterns), set as the deep-forest
+ * colophon band so the landing closes on the same cloth that opened its
+ * figures chapter.
  *
  * The "Browse" column links into catalog filters rather than dead ends, so a footer
  * link is a real shortcut instead of a second copy of the nav bar.
@@ -44,6 +46,9 @@ const COLUMNS = [
  * which is the one place on a public page that is unambiguously "the library speaking". They
  * both fall back to defaults rather than rendering an empty slot: a footer with a blank line
  * where the contact should be is worse than a generic one.
+ *
+ * The giant ghost wordmark sits behind the columns and is clipped by the
+ * footer's bottom edge — pure CSS type, hidden from assistive tech.
  */
 
 export function PublicFooter({
@@ -57,50 +62,68 @@ export function PublicFooter({
   className?: string;
 }) {
   return (
-    <footer className={cn("mt-16 border-t border-border bg-muted/30", className)}>
-      <div className="container-page grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="space-y-3">
-          <Logo name={libraryName} />
-          <p className="max-w-xs text-small text-pretty text-muted-foreground">
-            A quiet, careful catalog for the university library. Borrow, reserve and keep
-            track of what you have read.
-          </p>
-          {contactEmail ? (
-            <p className="flex items-center gap-2 text-small text-muted-foreground">
-              <Mail aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0" />
-              <a
-                href={`mailto:${contactEmail}`}
-                className="rounded-sm underline underline-offset-4 hover:text-foreground"
-              >
-                {contactEmail}
-              </a>
-            </p>
-          ) : null}
-        </div>
+    <footer
+      className={cn(
+        "grain relative overflow-hidden bg-band text-band-foreground",
+        className,
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-0 select-none overflow-hidden text-center font-display text-[clamp(7rem,22vw,20rem)] leading-[0.72] font-medium tracking-[-0.05em] whitespace-nowrap text-band-foreground/[0.055]"
+      >
+        <span className="block translate-y-[16%]">{libraryName}</span>
+      </span>
 
-        {COLUMNS.map((column) => (
-          <nav key={column.title} aria-label={column.title} className="space-y-3">
-            <h2 className="text-caption font-semibold tracking-wide text-muted-foreground uppercase">
-              {column.title}
-            </h2>
-            <ul className="space-y-1">
-              {column.links.map((link) => (
-                <li key={link.href + link.label}>
-                  <Link
-                    href={link.href}
-                    className="inline-flex min-h-9 items-center rounded-md text-small text-muted-foreground transition-colors hover:text-foreground hover:underline underline-offset-4 focus-visible:ring-[3px] focus-visible:ring-ring/45 focus-visible:outline-none"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ))}
+      <div className="container-page relative z-10">
+        <div className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))] lg:gap-12 lg:py-16">
+          <div className="space-y-4">
+            <Logo name={libraryName} tone="inverse" />
+            <p className="max-w-xs text-small text-pretty text-band-muted">
+              The catalog, circulation desk, hold queue, and fine ledger for the
+              university library.
+            </p>
+            {contactEmail ? (
+              <p className="flex items-center gap-2 text-small text-band-muted">
+                <Mail
+                  aria-hidden="true"
+                  strokeWidth={1.75}
+                  className="size-4 shrink-0"
+                />
+                <a
+                  href={`mailto:${contactEmail}`}
+                  className="relative rounded-full underline decoration-band-muted/50 underline-offset-4 transition-colors after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] hover:text-band-foreground focus-visible:ring-2 focus-visible:ring-band-foreground/70 focus-visible:ring-offset-2 focus-visible:ring-offset-band focus-visible:outline-none"
+                >
+                  {contactEmail}
+                </a>
+              </p>
+            ) : null}
+          </div>
+
+          {COLUMNS.map((column) => (
+            <nav key={column.title} aria-label={column.title} className="space-y-3">
+              <h2 className="text-small font-medium text-band-foreground">
+                {column.title}
+              </h2>
+              <ul className="space-y-0.5">
+                {column.links.map((link) => (
+                  <li key={link.href + link.label}>
+                    <Link
+                      href={link.href}
+                      className="inline-flex min-h-11 items-center rounded-full px-2 -mx-2 text-small text-band-muted transition-colors hover:text-band-foreground hover:underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-band-foreground/70 focus-visible:ring-offset-2 focus-visible:ring-offset-band focus-visible:outline-none"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
+        </div>
       </div>
 
-      <div className="border-t border-border">
-        <div className="container-page flex flex-col gap-2 py-5 text-caption text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+      <div className="relative z-10 border-t border-band-line">
+        <div className="container-page flex flex-col gap-2 py-5 text-caption text-band-muted sm:flex-row sm:items-center sm:justify-between">
           <p>{libraryName} Library Management System</p>
           <p>Cataloguing · Circulation · Reservations · Reports</p>
         </div>

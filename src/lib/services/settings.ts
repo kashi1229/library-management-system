@@ -1,4 +1,5 @@
 import "server-only";
+import { connectDB } from "@/lib/db";
 import { Setting } from "@/models";
 import type { Actor, SettingDoc } from "@/types";
 
@@ -35,34 +36,57 @@ export const SETTINGS_DEFAULTS = {
 type Cached = { value: SettingDoc; expiresAt: number };
 
 let cache: Cached | null = null;
+let inFlight: Promise<SettingDoc> | null = null;
+/** Bumped on invalidation so an older in-flight read cannot repopulate a newer cache. */
+let generation = 0;
 
 /**
  * Read the policy singleton, creating it with defaults on first call.
  * Callers get the same object shape on every hit thanks to the cache.
+ *
+ * Concurrent cold callers (marketing layout, footer, landing page) share the same in-flight
+ * promise, so the first visit performs one upsert read rather than racing itself.
  */
 export async function getSettings(): Promise<SettingDoc> {
   const now = Date.now();
   if (cache && cache.expiresAt > now) return cache.value;
+  if (inFlight) return inFlight;
 
-  // `upsert` means the very first read seeds the singleton, so no migration
-  // step or seed run is required before the app is usable.
-  const settings = await Setting.findOneAndUpdate(
-    { key: SINGLETON_KEY },
-    { $setOnInsert: { key: SINGLETON_KEY, ...SETTINGS_DEFAULTS } },
-    { upsert: true, new: true, setDefaultsOnInsert: true, lean: true },
-  ).lean<SettingDoc>();
+  const readGeneration = generation;
+  const pending = (async () => {
+    await connectDB();
 
-  if (!settings) {
-    throw new Error("Settings singleton could not be read or created.");
+    // `upsert` means the very first read seeds the singleton, so no migration
+    // step or seed run is required before the app is usable.
+    const settings = await Setting.findOneAndUpdate(
+      { key: SINGLETON_KEY },
+      { $setOnInsert: { key: SINGLETON_KEY, ...SETTINGS_DEFAULTS } },
+      { upsert: true, returnDocument: "after", setDefaultsOnInsert: true, lean: true },
+    ).lean<SettingDoc>();
+
+    if (!settings) {
+      throw new Error("Settings singleton could not be read or created.");
+    }
+
+    if (readGeneration === generation) {
+      cache = { value: settings, expiresAt: Date.now() + CACHE_TTL_MS };
+    }
+    return settings;
+  })();
+
+  inFlight = pending;
+  try {
+    return await pending;
+  } finally {
+    if (inFlight === pending) inFlight = null;
   }
-
-  cache = { value: settings, expiresAt: now + CACHE_TTL_MS };
-  return settings;
 }
 
 /** Drop the cache. Called after any write, and by tests. */
 export function invalidateSettings(): void {
   cache = null;
+  inFlight = null;
+  generation += 1;
 }
 
 import { logAudit } from "@/lib/services/audit";
@@ -96,7 +120,7 @@ export async function updateSettings(
   const updated = await Setting.findOneAndUpdate(
     { key: SINGLETON_KEY },
     { $set: validated },
-    { new: true, runValidators: true, lean: true },
+    { returnDocument: "after", runValidators: true, lean: true },
   ).lean<SettingDoc>();
 
   if (!updated) {

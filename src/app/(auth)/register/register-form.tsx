@@ -170,12 +170,12 @@ export function RegisterForm() {
                   autoComplete="tel"
                   placeholder="+92 32765 43210"
                   icon={AUTH_ICONS.phone}
-                  hint="Optional — used only for overdue reminders."
+                  hint="Optional used only for overdue reminders."
                   error={form.formState.errors.phone}
                   register={form.register}
                 />
 
-                <Field label="Department" helper="Optional — helps us tailor recommendations.">
+                <Field label="Department" helper="Optional helps us tailor recommendations.">
                   <Select value={department} onValueChange={setDepartment}>
                     <SelectTrigger aria-label="Department">
                       <SelectValue placeholder="Select your department" />

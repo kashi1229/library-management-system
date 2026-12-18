@@ -6,6 +6,8 @@ type LogoProps = {
   markOnly?: boolean;
   /** Overrides the wordmark text (Settings stores the live library name). */
   name?: string;
+  /** `inverse` reads warm paper on the deep-forest band (footer). */
+  tone?: "default" | "inverse";
   className?: string;
 };
 
@@ -13,17 +15,34 @@ type LogoProps = {
  * Brand mark: a Lucide `Library` glyph in the forest primary, paired with a
  * serif wordmark (ui-context.md §Navigation). Pure presentational, no state.
  */
-export function Logo({ markOnly = false, name = "Athenaeum", className }: LogoProps) {
+export function Logo({
+  markOnly = false,
+  name = "Athenaeum",
+  tone = "default",
+  className,
+}: LogoProps) {
+  const inverse = tone === "inverse";
+
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <span
         aria-hidden="true"
-        className="grid size-9 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground"
+        className={cn(
+          "grid size-9 shrink-0 place-items-center rounded-md",
+          inverse
+            ? "bg-band-foreground text-band"
+            : "bg-primary text-primary-foreground",
+        )}
       >
         <LibraryGlyph />
       </span>
       {!markOnly && (
-        <span className="font-display text-h3 leading-none font-semibold tracking-[-0.02em] text-foreground">
+        <span
+          className={cn(
+            "font-display text-h3 leading-none font-semibold tracking-[-0.02em]",
+            inverse ? "text-band-foreground" : "text-foreground",
+          )}
+        >
           {name}
         </span>
       )}

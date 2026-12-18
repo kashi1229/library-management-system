@@ -6,16 +6,15 @@ import { motion } from "motion/react";
 import { RotateCcw, SearchX, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/common/empty-state";
 import { BookCard } from "@/components/features/catalog/book-card";
 import { BookListRow } from "@/components/features/catalog/book-list-row";
 import { CatalogFilterPanel } from "@/components/features/catalog/catalog-filter-panel";
-import {
-  CatalogSearch,
-  CatalogToolbar,
-  type CatalogView,
-} from "@/components/features/catalog/catalog-toolbar";
+import { CatalogHero } from "@/components/features/catalog/catalog-hero";
+import { CatalogPagination } from "@/components/features/catalog/catalog-pagination";
+import { CatalogResultsSkeleton } from "@/components/features/catalog/catalog-skeleton";
+import { CatalogToolbar, type CatalogView } from "@/components/features/catalog/catalog-toolbar";
+import { QuickLookDialog } from "@/components/features/catalog/quick-look-dialog";
 import { useCatalogFilters } from "@/hooks/use-catalog-filters";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { usePrefersReducedMotion } from "@/hooks/use-motion-variants";
@@ -25,12 +24,15 @@ import type { CatalogBook, CatalogFacets } from "@/types";
 
 const PAGE_SIZE = 12;
 
+const EMPTY_BOX = "rounded-[22px] border border-dashed border-border bg-surface/50";
+
 /**
  * The public catalog browser (F5).
  *
- * Owns the URL-synced filters, the SWR fetch and the grid/list layout. The desktop
- * filter column and the mobile sheet render the *same* `CatalogFilterPanel`, so the
- * two hosts cannot drift.
+ * Owns the URL-synced filters, the SWR fetch, the grid/list layout and the two
+ * overlays (quick look and the mobile filter sheet). The desktop sticky filter
+ * card and the mobile sheet render the *same* `CatalogFilterPanel`, so the two
+ * hosts cannot drift.
  *
  * **The SWR key is never empty.** Keying on `searchParams.toString()` alone meant the
  * very first load of a page with no params issued no request at all and rendered a
@@ -59,6 +61,15 @@ export function CatalogBrowser({
 
   const [view, setView] = useLocalStorage<CatalogView>("catalog:view", "grid");
   const [sheetOpen, setSheetOpen] = React.useState(false);
+  // The book stays mounted through the close transition, so the dialog never
+  // flashes empty while it animates out.
+  const [quickBook, setQuickBook] = React.useState<CatalogBook | null>(null);
+  const [quickOpen, setQuickOpen] = React.useState(false);
+
+  const openQuickLook = React.useCallback((book: CatalogBook) => {
+    setQuickBook(book);
+    setQuickOpen(true);
+  }, []);
 
   const query = React.useMemo<CatalogFilters>(
     () => ({
@@ -93,171 +104,205 @@ export function CatalogBrowser({
   const books = data?.data.items ?? [];
   const meta = data?.meta;
   const total = meta?.total ?? 0;
+  const page = meta?.page ?? filters.page;
   const totalPages = meta?.totalPages ?? 1;
 
   // A page beyond the end (after deleting a filter on page 4) must not strand the
   // reader on an empty grid. Walk back to the last real page.
   const onLastPage = !isLoading && books.length === 0 && filters.page > 1;
 
-  const panel = (
-    <CatalogFilterPanel filters={filters} facets={facets} />
+  // Same panel in both hosts; the desktop copy hides the reset button because
+  // the toolbar right beside it already offers "Clear all".
+  const panel = <CatalogFilterPanel filters={filters} facets={facets} />;
+  const desktopPanel = (
+    <CatalogFilterPanel filters={filters} facets={facets} showReset={false} />
   );
 
   return (
-    <div className="container-page space-y-6">
-      <header className="space-y-4 pt-10 pb-2">
-        <div className="space-y-2">
-          <h1 className="text-h1 font-display font-semibold text-pretty text-foreground">
-            The catalog
-          </h1>
-          <p className="max-w-2xl text-body text-pretty text-muted-foreground">
-            Every book the library holds. Search by title, author or ISBN, or narrow by
-            category and what is on the shelf today.
-          </p>
-        </div>
+    <div>
+      <CatalogHero facets={facets} filters={filters} />
 
-        <div className="flex items-start gap-3">
-          <CatalogSearch filters={filters} className="flex-1" />
-          {/* The sheet is the mobile home of the filters; on desktop the column does
-              the job, so the trigger is hidden there rather than duplicating it. */}
-          <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-            <SheetTrigger asChild>
-              <Button variant="outline" size="lg" className="lg:hidden">
-                <SlidersHorizontal className="size-4" aria-hidden="true" />
-                Filters
+      <div className="container-page grid gap-6 py-8 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-10 lg:py-10">
+        <aside className="hidden lg:block">
+          {/* Sticky below the 64px header, and independently scrollable so a long
+              filter list never makes the results unreachable. */}
+          <div className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain pe-1 pb-4">
+            <div className="rounded-[22px] border border-border bg-surface p-4 shadow-soft">
+              <div className="mb-3.5 flex items-center justify-between gap-3 border-b border-border pb-3.5">
+                <h2 className="font-display text-h3 leading-tight font-medium text-foreground">
+                  Refine the shelf
+                </h2>
                 {filters.activeCount > 0 ? (
-                  <span className="ms-0.5 font-mono text-caption">({filters.activeCount})</span>
+                  <span className="mt-0.5 inline-flex min-h-6 shrink-0 items-center rounded-full bg-accent-soft px-2.5 font-mono text-caption tabular-nums text-accent-ink">
+                    {filters.activeCount} active
+                  </span>
                 ) : null}
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="bottom" className="max-h-[85dvh] overflow-hidden p-0">
-              <SheetHeader className="shrink-0 border-b border-border px-5 py-4">
-                <SheetTitle className="font-display text-h3">Filters</SheetTitle>
+              </div>
+              {desktopPanel}
+            </div>
+          </div>
+        </aside>
+
+        <div className="min-w-0 space-y-5">
+          <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+            <CatalogToolbar
+              filters={filters}
+              facets={facets}
+              total={total}
+              loading={isLoading}
+              view={view}
+              onViewChange={setView}
+              filterTrigger={
+                /* The sheet is the mobile home of the filters; on desktop the
+                   sticky card does the job, so the trigger is hidden there. */
+                <SheetTrigger asChild>
+                  <Button variant="outline" size="sm" className="h-10 rounded-full lg:hidden">
+                    <SlidersHorizontal className="size-4" aria-hidden="true" />
+                    Filters
+                    {filters.activeCount > 0 ? (
+                      <span className="ms-0.5 font-mono text-caption tabular-nums">
+                        ({filters.activeCount})
+                      </span>
+                    ) : null}
+                  </Button>
+                </SheetTrigger>
+              }
+            />
+
+            <SheetContent
+              side="bottom"
+              className="max-h-[88dvh] gap-0 overflow-hidden rounded-t-[26px] p-0"
+            >
+              <SheetHeader className="shrink-0 gap-1 border-b border-border px-5 pt-5 pb-4">
+                <p className="text-caption text-muted-foreground">Shelf filters</p>
+                <SheetTitle className="font-display text-h3 font-medium">
+                  Refine the shelf
+                </SheetTitle>
               </SheetHeader>
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">
                 {panel}
               </div>
-              <div className="shrink-0 border-t border-border px-5 py-3">
-                <Button className="w-full" onClick={() => setSheetOpen(false)}>
-                  Show {total} {total === 1 ? "result" : "results"}
+              <div className="shrink-0 border-t border-border bg-surface px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <Button
+                  className="h-12 w-full rounded-full"
+                  onClick={() => setSheetOpen(false)}
+                >
+                  {isLoading
+                    ? "Searching the shelves…"
+                    : `Show ${total} ${total === 1 ? "result" : "results"}`}
                 </Button>
               </div>
             </SheetContent>
           </Sheet>
-        </div>
-      </header>
 
-      <CatalogToolbar
-        filters={filters}
-        total={total}
-        loading={isLoading}
-        view={view}
-        onViewChange={setView}
-        className="border-b border-border pb-3"
-      />
-
-      <div className="grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)]">
-        <aside className="hidden lg:block">
-          {/* Sticky below the 64px header, and independently scrollable so a long
-              filter list never makes the results unreachable. */}
-          <div className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain pe-2 pb-4">
-            {panel}
-          </div>
-        </aside>
-
-        <section aria-label="Catalog results" aria-busy={isLoading}>
-          {error && !data ? (
-            <EmptyState
-              icon={SearchX}
-              title="The catalog could not be reached"
-              description={error instanceof Error ? error.message : "Please try again."}
-              action={
-                <Button onClick={() => window.location.reload()}>
-                  <RotateCcw className="size-4" aria-hidden="true" />
-                  Try again
-                </Button>
-              }
-            />
-          ) : onLastPage ? (
-            <EmptyState
-              icon={SearchX}
-              title="Nothing on this page"
-              description="These filters have fewer results than the page you were on."
-              action={<Button onClick={() => filters.set({ page: "1" }, { resetPage: false })}>Back to the first page</Button>}
-            />
-          ) : books.length === 0 && !isLoading ? (
-            <EmptyState
-              icon={SearchX}
-              title="No books match your filters"
-              description={
-                filters.activeCount > 0
-                  ? "Try a different search term, or widen the category and year range."
-                  : "The catalog is empty for now. Staff are cataloguing."
-              }
-              action={
-                filters.activeCount > 0 ? (
-                  <Button variant="outline" onClick={filters.reset}>
-                    Clear filters
+          <section
+            id="catalog-results"
+            aria-label="Catalog results"
+            aria-busy={isLoading}
+            className="scroll-mt-24"
+          >
+            {error && !data ? (
+              <EmptyState
+                icon={SearchX}
+                title="The catalog could not be reached"
+                description={error instanceof Error ? error.message : "Please try again."}
+                className={EMPTY_BOX}
+                action={
+                  <Button className="rounded-full" onClick={() => window.location.reload()}>
+                    <RotateCcw className="size-4" aria-hidden="true" />
+                    Try again
                   </Button>
-                ) : undefined
-              }
-            />
-          ) : (
-            <motion.div
-              key={`${view}-${key}`}
-              initial="hidden"
-              animate="visible"
-              variants={{ visible: { transition: { staggerChildren: reduced ? 0 : 0.04 } } }}
-              className={cn(
-                view === "grid"
-                  ? "grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
-                  : "flex flex-col gap-3",
-              )}
-            >
-              {books.map((book, index) =>
-                view === "grid" ? (
-                  <BookCard
-                    key={book._id}
-                    book={book}
-                    priority={index < PAGE_SIZE && index < 6}
-                    signedIn={signedIn}
-                  />
-                ) : (
-                  <BookListRow key={book._id} book={book} />
-                ),
-              )}
-            </motion.div>
-          )}
-
-          {isLoading && !books.length ? <CatalogSkeleton view={view} /> : null}
-
-          {totalPages > 1 ? (
-            <nav aria-label="Catalog pagination" className="mt-10 flex items-center justify-between border-t border-border pt-5">
-              <p className="text-small text-muted-foreground">
-                Page {meta?.page ?? 1} of {totalPages}
-              </p>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={(meta?.page ?? 1) <= 1}
-                  onClick={() => filters.set({ page: String((meta?.page ?? 1) - 1) }, { resetPage: false })}
+                }
+              />
+            ) : isLoading && books.length === 0 ? (
+              <CatalogResultsSkeleton view={view} />
+            ) : onLastPage ? (
+              <EmptyState
+                icon={SearchX}
+                title="Nothing on this page"
+                description="These filters have fewer results than the page you were on."
+                className={EMPTY_BOX}
+                action={
+                  <Button
+                    className="rounded-full"
+                    onClick={() => filters.set({ page: undefined }, { resetPage: false })}
+                  >
+                    Back to the first page
+                  </Button>
+                }
+              />
+            ) : books.length === 0 ? (
+              <EmptyState
+                icon={SearchX}
+                title="No books match your filters"
+                description={
+                  filters.activeCount > 0
+                    ? "Try a different search term, or widen the category and year range."
+                    : "The catalog is empty for now. Staff are cataloguing."
+                }
+                className={EMPTY_BOX}
+                action={
+                  filters.activeCount > 0 ? (
+                    <Button variant="outline" className="rounded-full" onClick={filters.reset}>
+                      Clear filters
+                    </Button>
+                  ) : undefined
+                }
+              />
+            ) : (
+              <>
+                <motion.div
+                  key={`${view}-${key}`}
+                  initial="hidden"
+                  animate="visible"
+                  variants={{
+                    visible: { transition: { staggerChildren: reduced ? 0 : 0.04 } },
+                  }}
+                  className={cn(
+                    view === "grid"
+                      ? "grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
+                      : "flex flex-col gap-3",
+                  )}
                 >
-                  Previous
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={(meta?.page ?? 1) >= totalPages}
-                  onClick={() => filters.set({ page: String((meta?.page ?? 1) + 1) }, { resetPage: false })}
-                >
-                  Next
-                </Button>
-              </div>
-            </nav>
-          ) : null}
-        </section>
+                  {books.map((book, index) =>
+                    view === "grid" ? (
+                      <BookCard
+                        key={book._id}
+                        book={book}
+                        priority={index < 6}
+                        signedIn={signedIn}
+                        reduced={reduced}
+                        onQuickLook={openQuickLook}
+                      />
+                    ) : (
+                      <BookListRow
+                        key={book._id}
+                        book={book}
+                        reduced={reduced}
+                        onQuickLook={openQuickLook}
+                      />
+                    ),
+                  )}
+                </motion.div>
+
+                <CatalogPagination
+                  filters={filters}
+                  page={page}
+                  totalPages={totalPages}
+                  reduced={reduced}
+                />
+              </>
+            )}
+          </section>
+        </div>
       </div>
+
+      <QuickLookDialog
+        book={quickBook}
+        open={quickOpen}
+        onOpenChange={setQuickOpen}
+        signedIn={signedIn}
+      />
     </div>
   );
 }
@@ -318,41 +363,6 @@ function searchKey(filters: ReturnType<typeof useCatalogFilters>, limit: number)
   params.set("page", String(filters.page));
   params.set("limit", String(limit));
   return params;
-}
-
-/** Skeletons that mirror the final layout, so nothing jumps when data lands. */
-function CatalogSkeleton({ view }: { view: CatalogView }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={cn(
-        view === "grid"
-          ? "mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
-          : "mt-4 flex flex-col gap-3",
-      )}
-    >
-      {Array.from({ length: view === "grid" ? 10 : 6 }, (_, index) =>
-        view === "grid" ? (
-          <div key={index} className="overflow-hidden rounded-lg border border-border bg-surface">
-            <Skeleton className="aspect-[2/3] w-full rounded-none" />
-            <div className="space-y-2 p-3.5">
-              <Skeleton className="h-3.5 w-4/5" />
-              <Skeleton className="h-3 w-1/2" />
-            </div>
-          </div>
-        ) : (
-          <div key={index} className="flex gap-4 rounded-lg border border-border bg-surface p-4">
-            <Skeleton className="aspect-[2/3] w-16 shrink-0 rounded-md" />
-            <div className="flex-1 space-y-2">
-              <Skeleton className="h-3.5 w-1/3" />
-              <Skeleton className="h-3 w-1/4" />
-              <Skeleton className="h-3 w-3/4" />
-            </div>
-          </div>
-        ),
-      )}
-    </div>
-  );
 }
 
 export type { CatalogBook };

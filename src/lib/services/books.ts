@@ -1,6 +1,7 @@
 import "server-only";
 import { Types } from "mongoose";
 import { AppError } from "@/lib/api";
+import { connectDB } from "@/lib/db";
 import { Book, Category, Loan, Reservation, Wishlist } from "@/models";
 import { logAudit } from "@/lib/services/audit";
 import { getQueueInfo, hoursUntil } from "@/lib/services/reservations";
@@ -408,6 +409,33 @@ export async function listCatalogBooksByIds(
 }
 
 /**
+ * Every active catalog book's slug and last-change time, for `app/sitemap.ts`.
+ *
+ * **A projection-only read, deliberately not `listBooks()`.** The sitemap needs slugs
+ * and an `updatedAt`; the catalog reader resolves covers, categories and member state
+ * per row, which is a per-slug `$lookup` on a route search engines crawl on a schedule.
+ * `updatedAt` is optional in the result because a sitemap entry is legal without a
+ * `lastModified` — omitting it is more honest than guessing.
+ */
+export async function listCatalogSlugs(): Promise<Array<{ slug: string; updatedAt?: Date }>> {
+  // `sitemap.ts` calls this service directly from a Server Component; the service owns the
+  // connection instead of assuming an API handler already ran.
+  await connectDB();
+
+  type CatalogSlugDoc = { slug: string; createdAt?: Date; updatedAt?: Date };
+
+  const docs = await Book.find({ status: "active" })
+    .select("slug createdAt updatedAt")
+    .sort({ updatedAt: -1 })
+    .lean<Array<CatalogSlugDoc>>();
+
+  return docs.map((doc) => ({
+    slug: doc.slug,
+    updatedAt: doc.updatedAt ?? doc.createdAt,
+  }));
+}
+
+/**
  * One catalog book by id, with `effectiveAvailable` — the same shape `listBooks` returns.
  *
  * Throws rather than returning a placeholder, because every caller wants the book: the
@@ -469,6 +497,8 @@ export async function getCatalogBook(
   idOrSlug: string,
   userId?: Types.ObjectId,
 ): Promise<CatalogBookDetail> {
+  await connectDB();
+
   const book = await findBook(idOrSlug);
   const lean = book.toObject() as unknown as Record<string, unknown>;
   const bookId = book._id as Types.ObjectId;
@@ -536,6 +566,8 @@ export async function listRelatedBooks(
   idOrSlug: string,
   max = 6,
 ): Promise<CatalogBook[]> {
+  await connectDB();
+
   const book = await findBook(idOrSlug);
 
   const docs = await Book.find({
@@ -563,6 +595,8 @@ export async function listRelatedBooks(
  * number of books.
  */
 export async function getCatalogFacets(): Promise<CatalogFacets> {
+  await connectDB();
+
   const [rows, languages, bounds] = await Promise.all([
     Category.aggregate<{ _id: Types.ObjectId; name: string; slug: string; icon: string; color: string; count: number }>(
       [

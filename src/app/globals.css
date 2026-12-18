@@ -58,6 +58,17 @@
   --danger-ink: #9e3722;
   --info-ink: #2e5a76;
 
+  /* --- Band (the landing's one full-bleed colour moment) --------------
+     Fixed in both themes. The figures band is the page's cloth binding: in
+     dark mode `--primary` flips to a light sage, which would turn the band
+     into a bright mint slab. These four values keep it deep forest with warm
+     paper ink wherever it appears. Contrast measured at 7.5:1 or better for
+     muted text and 11:1 for body ink in both themes. */
+  --band: #1f3d36;
+  --band-foreground: #faf7f2;
+  --band-muted: #c8d3ce;
+  --band-line: rgb(250 247 242 / 0.18);
+
   /* Floating surfaces (dialog, sheet, popover, dropdown, select, tooltip) */
   --popover: #ffffff;
   --popover-foreground: #1c1917;
@@ -144,6 +155,12 @@
   --danger-ink: #f5a08c;
   --info-ink: #9ccbe6;
 
+  /* --- Band: slightly deeper at night so it still reads as the dark spine */
+  --band: #1a342e;
+  --band-foreground: #f2ede4;
+  --band-muted: #b8c6bf;
+  --band-line: rgb(242 237 228 / 0.16);
+
   /* --- Floating surfaces ---------------------------------------------- */
   --popover: #232019;
   --popover-foreground: #f2ede4;
@@ -179,6 +196,11 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-accent-soft: var(--accent-soft);
   --color-accent-ink: var(--accent-ink);
+
+  --color-band: var(--band);
+  --color-band-foreground: var(--band-foreground);
+  --color-band-muted: var(--band-muted);
+  --color-band-line: var(--band-line);
 
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
@@ -368,42 +390,68 @@
   }
 }
 
+/* ==========================================================================
+   The landing's motion primitives (spec 22–23)
+   ==========================================================================
+   `.hero-rise` is the hero's CSS-only entrance: it paints at first paint,
+   before any JavaScript, so the LCP element is never waiting on hydration.
+   The Register's `.reg-head` / `.leader` / `.stamp` paper props were removed
+   with Unit 23's "Front Matter" redesign, which replaced props with
+   typography and hairlines (`chapter.tsx` carries the new section head). */
+
 /*
- * The connector on the landing page's "how it works" section draws itself left to right.
+ * Page transition (ui-context.md §Motion Language: fade + 8px rise, base 250ms).
  *
- * `pathLength="1"` on the element normalises the dash maths, so `stroke-dasharray: 1` covers the
- * whole line whatever its real pixel length — and a hairline rule is never drawn by hand
- * measured in JS, which would differ between fonts, zoom levels and viewports.
- *
- * A delay long enough to land *after* the three step cards have finished arriving: a line that
- * draws first and then has three circles land on top of it reads as the circles arriving late,
- * not as the connection forming.
+ * Each route group's `template.tsx` renders a `.page-enter` wrapper, so the animation
+ * runs on every navigation while the shell above it stays mounted. Animating
+ * opacity/transform only, per the motion language; under reduced motion the blanket
+ * rule below collapses it to a single frame, which is the same treatment every other
+ * opacity transition here gets.
  */
-@keyframes draw-line {
+@keyframes page-enter {
   from {
-    stroke-dashoffset: 1;
+    opacity: 0;
+    transform: translateY(8px);
   }
   to {
-    stroke-dashoffset: 0;
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-.how-it-works__draw {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: draw-line 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.75s forwards;
+.page-enter {
+  animation: page-enter 250ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  /*
-   * Drawn instantly rather than not at all. The line carries meaning — it is what says
-   * "these three are one process" — so removing it would remove information. The blanket rule
-   * below collapses every animation to a single 0.01ms frame anyway; this names the exception
-   * so the intent is stated where the rule is, rather than left to be re-derived.
-   */
-  .how-it-works__draw {
-    stroke-dashoffset: 0 !important;
+/*
+ * The hero's entrance, CSS-driven instead of motion-driven.
+ *
+ * **Why not motion variants for the hero copy.** A motion variant starting at
+ * `opacity: 0` is invisible in the SSR HTML and only paints after React
+ * hydrates — on a throttled mobile CPU that measured as a ~2.9s "element
+ * render delay" on the LCP element in Lighthouse, because the browser waits
+ * for a half-megabyte of JavaScript to decide that the headline exists. A CSS
+ * animation starts at the first paint, before any JavaScript runs, and the
+ * page looks identical: same 450ms, same smooth easing, same 16px rise, same
+ * stagger — the values are the `motionTokens` `slow` / `smooth` / `md` / section
+ * stagger spelled out, because a CSS keyframe cannot import a token.
+ *
+ * `animation-fill-mode: both` keeps the element at its from-state (hidden) until
+ * its stagger slot starts, so the words still rise one after another.
+ */
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
   }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hero-rise {
+  animation: hero-rise 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -426,6 +474,9 @@
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    /* Stagger delays would leave hero copy invisible for their length; with the
+       duration collapsed the reveal should simply be instant. */
+    animation-delay: 0s !important;
     transition-duration: 150ms !important;
     transition-property: opacity, background-color, color, border-color !important;
   }
@@ -433,6 +484,879 @@
   [data-motion-transform] {
     transform: none !important;
     animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   Landing pass — Folio shelf (grain, reveals, scroll quote, 3D hero books)
+   ========================================================================== */
+
+/* Paper/band grain: one fixed tile layered behind content at low opacity.
+   Kept in CSS so components stay on token classes. */
+.grain {
+  position: relative;
+  isolation: isolate;
+}
+
+.grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.13;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
+/* Below-fold reveal. Elements stay visible in SSR/no-JS; the client arms
+   only what is off screen, then IntersectionObserver adds `.reveal-in`. */
+.reveal-armed {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition:
+    opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.reveal-armed.reveal-in {
+  opacity: 1;
+  transform: none;
+}
+
+.reveal-armed.reveal-d1 {
+  --reveal-delay: 90ms;
+}
+
+.reveal-armed.reveal-d2 {
+  --reveal-delay: 160ms;
+}
+
+.reveal-armed.reveal-d3 {
+  --reveal-delay: 230ms;
+}
+
+/* Scroll-linked epigraph: each word reads its own opacity from `--word-o`
+   (default 1 so SSR, no-JS and reduced motion keep the full quote visible). */
+.epigraph-word {
+  opacity: var(--word-o, 1);
+}
+
+/* Hero shelf: a diagonal row of CSS 3D hardcovers receding up-left from the
+   newest accessions book at bottom right. The pointer wave is spring-driven
+   in `hero-shelf.tsx` via `--lift` / `--tilt`; resting geometry is all CSS. */
+.hero-shelf {
+  --book-w: clamp(4.5rem, 18vw, 5.75rem);
+  --book-overlap: clamp(1.1rem, 4.8vw, 1.6rem);
+  --book-rise: clamp(0.6rem, 2.2vw, 0.85rem);
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  padding-top: clamp(2.75rem, 11vw, 4rem);
+  padding-inline: 0.25rem;
+}
+
+@media (min-width: 640px) {
+  .hero-shelf {
+    --book-w: clamp(5.25rem, 12.5vw, 7rem);
+    --book-overlap: clamp(1.5rem, 3.6vw, 2.25rem);
+    --book-rise: clamp(0.65rem, 1.4vw, 0.9rem);
+    padding-top: clamp(3.25rem, 6.5vw, 5rem);
+    padding-inline: 0.5rem 1rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .hero-shelf {
+    justify-content: flex-start;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero-shelf {
+    --book-w: clamp(5.75rem, 9vw, 8.75rem);
+    --book-overlap: clamp(1.5rem, 2.8vw, 2.5rem);
+    --book-rise: clamp(0.7rem, 1.15vw, 1.05rem);
+    padding-top: clamp(3.25rem, 4.2vw, 4rem);
+    padding-inline: 0 0.5rem;
+  }
+}
+
+.hero-book-slot {
+  --lift: 0;
+  --tilt: 0deg;
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--book-w);
+  z-index: calc(20 - var(--i, 0));
+  transform-origin: 50% 100%;
+  transform: translate3d(0, calc(var(--i, 0) * var(--book-rise) * -1), 0)
+    scale(calc(1 - var(--i, 0) * 0.032)) rotate(var(--tilt))
+    translate3d(0, calc(var(--lift) * -1px), 0);
+  will-change: transform;
+}
+
+.hero-book-slot + .hero-book-slot {
+  margin-right: calc(var(--book-overlap) * -1);
+}
+
+.hero-book-slot:hover,
+.hero-book-slot:focus-within {
+  z-index: 60;
+}
+
+/* Progressive row length: 5 covers on phones, 6 on small tablets, all on lg. */
+.hero-book-slot:nth-child(n + 6) {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .hero-book-slot:nth-child(n + 6) {
+    display: block;
+  }
+
+  .hero-book-slot:nth-child(n + 7) {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero-book-slot:nth-child(n + 7) {
+    display: block;
+  }
+}
+
+@keyframes book-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 64px, 0) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hero-book {
+  display: block;
+  width: 100%;
+  border-radius: 6px;
+  perspective: 900px;
+  animation: book-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-book:focus-visible {
+  outline: none;
+}
+
+.hero-book__inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  transform-style: preserve-3d;
+  transform: rotateY(-24deg) rotateX(2deg);
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-book:hover .hero-book__inner,
+.hero-book:focus-visible .hero-book__inner {
+  transform: rotateY(-14deg) rotateX(1deg) translate3d(0, -2px, 10px);
+}
+
+.hero-book__cover {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform: translateZ(10px);
+  border-radius: 3px 6px 6px 3px;
+  box-shadow:
+    0 18px 28px -16px color-mix(in oklab, var(--foreground) 42%, transparent),
+    0 4px 8px -4px color-mix(in oklab, var(--foreground) 24%, transparent);
+}
+
+.hero-book:focus-visible .hero-book__cover {
+  box-shadow:
+    0 0 0 3px var(--background),
+    0 0 0 5px var(--ring),
+    0 18px 28px -16px color-mix(in oklab, var(--foreground) 42%, transparent);
+}
+
+/* Fore-edge page block on the right face of the box. Warm paper stays warm
+   in both themes, like a real closed book. */
+.hero-book__pages {
+  position: absolute;
+  top: 1.5%;
+  left: 100%;
+  width: 20px;
+  height: 97%;
+  transform-origin: left center;
+  transform: translateZ(10px) rotateY(90deg);
+  border-radius: 0 2px 2px 0;
+  background:
+    linear-gradient(
+      to bottom,
+      rgb(28 25 23 / 0.16),
+      transparent 12%,
+      transparent 86%,
+      rgb(28 25 23 / 0.22)
+    ),
+    repeating-linear-gradient(
+      90deg,
+      #f4ead7 0 1px,
+      #d8c8a9 1px 2px,
+      #efe2ca 2px 3px
+    );
+  box-shadow: inset 0 0 6px rgb(28 25 23 / 0.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-armed {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .epigraph-word {
+    --word-o: 1 !important;
+  }
+
+  .hero-book-slot {
+    will-change: auto;
+  }
+
+  .hero-book__inner {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   Catalog pass — Shelf Hero (3D book objects on plinths)
+   ==========================================================================
+   Each catalog cover is a closed hardcover box built from three CSS faces:
+   the front cover (translated to the half-depth), the fore-edge page block
+   on the right, and the cloth spine on the left. The pointer tilt hook writes
+   `--tilt-x` / `--tilt-y` straight to the DOM (no React render per frame) and
+   never runs for touch or reduced motion. */
+
+.book-persp {
+  perspective: 1100px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .book-persp {
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .book-persp:hover {
+    transform: translateY(-4px);
+  }
+}
+
+.book3d {
+  --book-depth: 20px;
+  --book-half: calc(var(--book-depth) / 2);
+  --rest-turn: -8deg;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  transform-style: preserve-3d;
+  transform: rotateY(calc(var(--rest-turn) + var(--tilt-y, 0deg)))
+    rotateX(var(--tilt-x, 0deg));
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.book3d--sm {
+  --book-depth: 12px;
+  --rest-turn: -10deg;
+}
+
+.book3d--lg {
+  --book-depth: 26px;
+  --rest-turn: -8deg;
+}
+
+.book3d__cover {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform: translateZ(var(--book-half));
+  border-radius: 3px 6px 6px 3px;
+  box-shadow:
+    0 18px 28px -16px rgb(20 16 10 / 0.5),
+    0 4px 8px -4px rgb(20 16 10 / 0.28);
+}
+
+/* Fore-edge page block on the right face. Warm paper stays warm in both
+   themes, like a real closed book. */
+.book3d__pages {
+  position: absolute;
+  top: 1.5%;
+  left: 100%;
+  width: var(--book-depth);
+  height: 97%;
+  transform-origin: left center;
+  transform: translateZ(var(--book-half)) rotateY(90deg);
+  border-radius: 0 2px 2px 0;
+  background:
+    linear-gradient(
+      to bottom,
+      rgb(28 25 23 / 0.16),
+      transparent 12%,
+      transparent 86%,
+      rgb(28 25 23 / 0.22)
+    ),
+    repeating-linear-gradient(
+      90deg,
+      #f4ead7 0 1px,
+      #d8c8a9 1px 2px,
+      #efe2ca 2px 3px
+    );
+  box-shadow: inset 0 0 6px rgb(28 25 23 / 0.14);
+}
+
+/* Cloth spine on the left face, revealed on the positive side of the tilt. */
+.book3d__spine {
+  position: absolute;
+  top: 1.5%;
+  right: 100%;
+  width: var(--book-depth);
+  height: 97%;
+  transform-origin: right center;
+  transform: translateZ(var(--book-half)) rotateY(-90deg);
+  border-radius: 2px 0 0 2px;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(20 16 10 / 0.5),
+      rgb(20 16 10 / 0.12) 42%,
+      rgb(255 255 255 / 0.08) 72%,
+      rgb(20 16 10 / 0.35)
+    ),
+    linear-gradient(180deg, #2a2520, #1a1713);
+}
+
+.book-shadow {
+  position: absolute;
+  inset-inline: 6%;
+  bottom: -12px;
+  height: 16px;
+  border-radius: 9999px;
+  background: rgb(20 16 10 / 0.34);
+  filter: blur(8px);
+  pointer-events: none;
+  transition:
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .book-persp:hover .book-shadow {
+    opacity: 0.7;
+    transform: scale(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-persp,
+  .book-persp:hover {
+    transform: none !important;
+  }
+
+  .book-persp,
+  .book-persp:hover .book-shadow,
+  .book3d {
+    transition: none !important;
+  }
+
+  .book-persp:hover .book-shadow {
+    transform: none !important;
+  }
+}
+
+/* ==========================================================================
+   Auth welcome loader — "The turning shelf"
+   ==========================================================================
+   Shown by `AuthPendingOverlay` between accepted credentials and the
+   destination route rendering. Adapted from MotionSites' Shelf Hero reference:
+   a row of clothbound spines breathes while the middle book turns out of the
+   shelf to show its stamped cover, captions rise through masks, and an
+   indeterminate hairline carries the wait (no invented percentage).
+
+   Athenaeum adaptation: band tokens in both themes, terracotta accent cover,
+   zero images/WebGL. The curtain paints in one opaque frame; every animation
+   is an enhancement over a finished resting composition, so reduced motion
+   still shows the turned cover, copy and a static accent rule.
+   ========================================================================== */
+
+.auth-loader {
+  --cover-w: 104px;
+  --book-h: 144px;
+  --spine-w: 24px;
+  --shelf-gap: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 30rem;
+  text-align: center;
+}
+
+@media (min-width: 640px) {
+  .auth-loader {
+    --cover-w: clamp(124px, 11vw, 148px);
+    --book-h: clamp(172px, 15.2vw, 204px);
+    --spine-w: clamp(28px, 2.5vw, 34px);
+    --shelf-gap: clamp(12px, 1.1vw, 15px);
+  }
+}
+
+.auth-shelf {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.auth-shelf__row {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--shelf-gap);
+  height: var(--book-h);
+  perspective: calc(var(--cover-w) * 9);
+  perspective-origin: 50% 44%;
+  transform-style: preserve-3d;
+}
+
+.auth-shelf__slot {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--slot-w);
+  height: var(--slot-h);
+  transform-style: preserve-3d;
+}
+
+.auth-shelf__slot:nth-child(1) {
+  --slot-w: calc(var(--spine-w) * 0.74);
+  --slot-h: calc(var(--book-h) * 0.72);
+  --spine-delay: -0.3s;
+  --spine-bob: 2px;
+}
+
+.auth-shelf__slot:nth-child(2) {
+  --slot-w: calc(var(--spine-w) * 0.9);
+  --slot-h: calc(var(--book-h) * 0.88);
+  --spine-delay: -1.2s;
+  --spine-bob: 4px;
+}
+
+.auth-shelf__slot:nth-child(3) {
+  --slot-w: var(--spine-w);
+  --slot-h: var(--book-h);
+  z-index: 2;
+}
+
+.auth-shelf__slot:nth-child(4) {
+  --slot-w: calc(var(--spine-w) * 0.86);
+  --slot-h: calc(var(--book-h) * 0.84);
+  --spine-delay: -2.1s;
+  --spine-bob: 3px;
+}
+
+.auth-shelf__slot:nth-child(5) {
+  --slot-w: calc(var(--spine-w) * 0.72);
+  --slot-h: calc(var(--book-h) * 0.66);
+  --spine-delay: -2.9s;
+  --spine-bob: 2px;
+}
+
+/* Closed spines. Every tone is mixed from band + accent tokens so light and
+   dark themes stay inside one cloth family. */
+.auth-shelf__spine {
+  --spine-base: color-mix(in oklab, var(--band) 82%, var(--accent-foreground));
+  --spine-ink: color-mix(in oklab, var(--band-foreground) 70%, var(--band));
+  --spine-label-bg: color-mix(in oklab, var(--band-foreground) 86%, var(--band));
+  --spine-label-ink: color-mix(in oklab, var(--band) 88%, var(--accent-foreground));
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--spine-base) 58%, var(--accent-foreground)) 0%,
+    var(--spine-base) 18%,
+    color-mix(in oklab, var(--spine-base) 84%, var(--band-foreground)) 44%,
+    var(--spine-base) 76%,
+    color-mix(in oklab, var(--spine-base) 62%, var(--accent-foreground)) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--band-foreground) 18%, transparent),
+    0 10px 16px -12px color-mix(in oklab, var(--accent-foreground) 70%, transparent);
+  transform-origin: 50% 100%;
+  animation: auth-spine-bob 3.8s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  animation-delay: var(--spine-delay, 0s);
+  will-change: transform;
+}
+
+.auth-shelf__spine--moss {
+  --spine-base: color-mix(in oklab, var(--band) 66%, var(--band-foreground));
+  --spine-ink: color-mix(in oklab, var(--band-foreground) 80%, var(--band));
+}
+
+.auth-shelf__spine--vellum {
+  --spine-base: color-mix(in oklab, var(--band-foreground) 82%, var(--band));
+  --spine-ink: color-mix(in oklab, var(--band) 86%, var(--accent-foreground));
+  --spine-label-bg: color-mix(in oklab, var(--band) 90%, var(--accent-foreground));
+  --spine-label-ink: color-mix(in oklab, var(--band-foreground) 88%, var(--band));
+}
+
+.auth-shelf__spine::before {
+  content: "";
+  position: absolute;
+  inset: 7% 0;
+  border-top: 1px solid color-mix(in oklab, var(--spine-ink) 34%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--spine-ink) 26%, transparent);
+  pointer-events: none;
+}
+
+.auth-shelf__spine::after {
+  content: "";
+  position: absolute;
+  bottom: 10%;
+  left: 50%;
+  width: 32%;
+  height: 2px;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: var(--spine-ink);
+  opacity: 0.5;
+}
+
+.auth-shelf__spine-label {
+  position: absolute;
+  top: 14%;
+  left: 50%;
+  display: block;
+  width: 58%;
+  height: 23%;
+  transform: translateX(-50%);
+  border-radius: 1px;
+  background: var(--spine-label-bg);
+  color: var(--spine-label-ink);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent-foreground) 18%, transparent);
+}
+
+.auth-shelf__spine-label::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 20%;
+  right: 20%;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.7;
+}
+
+@keyframes auth-spine-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(calc(var(--spine-bob, 3px) * -1));
+  }
+}
+
+/* --- The turning book ----------------------------------------------------- */
+
+.auth-shelf__turn {
+  --spine-label-bg: color-mix(in oklab, var(--band-foreground) 88%, var(--accent));
+  --spine-label-ink: var(--accent-foreground);
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform-origin: 50% 58%;
+  /* Resting state is the turned-out cover; the animation starts spine-out. */
+  transform: translate3d(0, -7px, 30px) rotateZ(-3.5deg) rotateX(2.5deg) rotateY(-80deg);
+  animation: auth-book-turn 1150ms cubic-bezier(0.16, 1, 0.3, 1) 100ms both;
+  will-change: transform;
+}
+
+.auth-shelf__spine-face {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--accent) 58%, var(--accent-foreground)) 0%,
+    var(--accent) 20%,
+    color-mix(in oklab, var(--accent) 84%, var(--band-foreground)) 46%,
+    var(--accent) 78%,
+    color-mix(in oklab, var(--accent) 60%, var(--accent-foreground)) 100%
+  );
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--band-foreground) 20%, transparent);
+  backface-visibility: hidden;
+  transform: translateZ(calc(var(--cover-w) / 2));
+}
+
+.auth-shelf__spine-face::before {
+  content: "";
+  position: absolute;
+  inset: 7% 0;
+  border-top: 1px solid color-mix(in oklab, var(--accent-foreground) 40%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--accent-foreground) 32%, transparent);
+}
+
+.auth-shelf__spine-face::after {
+  content: "";
+  position: absolute;
+  bottom: 10%;
+  left: 50%;
+  width: 32%;
+  height: 2px;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: var(--accent-foreground);
+  opacity: 0.45;
+}
+
+.auth-shelf__cover-face {
+  position: absolute;
+  top: 0;
+  left: calc(50% - var(--cover-w) / 2);
+  display: block;
+  width: var(--cover-w);
+  height: 100%;
+  overflow: hidden;
+  border-radius: 2px 7px 7px 2px;
+  background:
+    radial-gradient(
+      120% 90% at 28% 8%,
+      color-mix(in oklab, var(--accent) 80%, var(--band-foreground)) 0%,
+      transparent 54%
+    ),
+    linear-gradient(
+      155deg,
+      var(--accent) 0%,
+      color-mix(in oklab, var(--accent) 78%, var(--accent-foreground)) 100%
+    );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--band-foreground) 18%, transparent),
+    0 34px 54px -24px color-mix(in oklab, var(--accent-foreground) 78%, transparent),
+    0 10px 20px -12px color-mix(in oklab, var(--accent-foreground) 55%, transparent);
+  backface-visibility: hidden;
+  transform: rotateY(90deg) translateZ(calc(var(--spine-w) / 2));
+}
+
+/* Cloth hinge at the spine edge + the double-ruled stamp frame. */
+.auth-shelf__cover-face::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 7%;
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--accent-foreground) 46%, transparent),
+    color-mix(in oklab, var(--accent-foreground) 12%, transparent) 55%,
+    transparent
+  );
+}
+
+.auth-shelf__cover-face::after {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border: 1px solid color-mix(in oklab, var(--accent-foreground) 46%, transparent);
+  border-radius: 1px 4px 4px 1px;
+  box-shadow:
+    inset 0 0 0 2px color-mix(in oklab, var(--accent) 72%, transparent),
+    inset 0 0 0 3px color-mix(in oklab, var(--accent-foreground) 22%, transparent);
+  pointer-events: none;
+}
+
+.auth-shelf__cover-inner {
+  position: absolute;
+  inset: 18% 13% 16%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 11%;
+  color: color-mix(in oklab, var(--accent-foreground) 86%, transparent);
+}
+
+.auth-shelf__cover-ornament {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.auth-shelf__cover-seal {
+  display: grid;
+  place-items: center;
+  width: calc(var(--cover-w) * 0.42);
+  aspect-ratio: 1;
+  border: 1px solid currentColor;
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 3px color-mix(in oklab, var(--accent) 72%, transparent);
+}
+
+.auth-shelf__cover-glyph {
+  width: 42%;
+  height: auto;
+}
+
+.auth-shelf__cover-rule {
+  display: block;
+  width: 28%;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.8;
+}
+
+@keyframes auth-book-turn {
+  0% {
+    transform: translate3d(0, 0, 0) rotateZ(0deg) rotateX(0deg) rotateY(2deg);
+  }
+  62% {
+    transform: translate3d(0, -10px, 38px) rotateZ(-4.4deg) rotateX(3.4deg) rotateY(-87deg);
+  }
+  100% {
+    transform: translate3d(0, -7px, 30px) rotateZ(-3.5deg) rotateX(2.5deg) rotateY(-80deg);
+  }
+}
+
+.auth-shelf__ledge {
+  position: relative;
+  display: block;
+  width: clamp(196px, 58vw, 304px);
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--band-line) 16%,
+    color-mix(in oklab, var(--band-foreground) 34%, transparent) 50%,
+    var(--band-line) 84%,
+    transparent 100%
+  );
+}
+
+.auth-shelf__ledge::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  right: 8%;
+  left: 8%;
+  height: 14px;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--accent-foreground) 18%, transparent),
+    transparent
+  );
+  filter: blur(4px);
+  pointer-events: none;
+}
+
+/* --- Masked caption + indeterminate hairline ------------------------------ */
+
+.auth-loader__copy {
+  margin-top: 2.25rem;
+}
+
+@media (min-width: 640px) {
+  .auth-loader__copy {
+    margin-top: 2.75rem;
+  }
+}
+
+.auth-loader__mask {
+  overflow: hidden;
+  padding: 0.08em 0.12em 0.16em;
+  margin: -0.08em -0.12em -0.16em;
+}
+
+.auth-loader__line {
+  animation: auth-line-rise 720ms cubic-bezier(0.22, 1, 0.36, 1) 220ms both;
+}
+
+.auth-loader__line--late {
+  animation-delay: 320ms;
+}
+
+@keyframes auth-line-rise {
+  from {
+    transform: translateY(112%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.auth-loader__progress {
+  position: relative;
+  display: block;
+  width: 9rem;
+  height: 2px;
+  margin-top: 2rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--band-line);
+}
+
+@media (min-width: 640px) {
+  .auth-loader__progress {
+    width: 11rem;
+    margin-top: 2.25rem;
+  }
+}
+
+.auth-loader__sweep {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  border-radius: inherit;
+  background: var(--accent);
+  animation: auth-progress-sweep 1.9s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes auth-progress-sweep {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(280%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-shelf__spine,
+  .auth-shelf__turn,
+  .auth-loader__line,
+  .auth-loader__sweep {
+    animation: none !important;
+    will-change: auto;
+  }
+
+  .auth-loader__sweep {
+    inset: 0;
+    width: 36%;
+    margin-inline: auto;
+    transform: none;
   }
 }
 
